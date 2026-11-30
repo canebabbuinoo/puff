@@ -58,7 +58,9 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .note{font-size:.85rem;color:var(--muted);min-height:1.2em;margin:0}
 .note.err{color:var(--danger)}
 .empty{padding:28px 16px;text-align:center;color:var(--muted)}
-.gate{max-width:340px;margin:16vh auto 0}
+.gate{max-width:360px;width:100%;margin:max(10vh, 24px) auto 0}
+body:not(.in-app){padding-bottom:24px}
+@media (min-height:600px){body:not(.in-app){min-height:100vh;display:flex;flex-direction:column;justify-content:center}body:not(.in-app) .gate{margin:0 auto 8vh}}
 .face{display:flex;align-items:center;justify-content:center;gap:10px}
 .face svg{width:22px;height:22px}
 .out{background:none;border:0;color:var(--muted);font-size:.8rem;text-decoration:underline;cursor:pointer;align-self:center;padding:8px}
@@ -119,7 +121,7 @@ table.rep tr.click{cursor:pointer}
 /* ---------- PC: sidebar on the left, wider page, two columns, sales as a table */
 .listhead{display:none}
 @media (min-width:900px){
-  body{padding-left:calc(232px + 32px);padding-right:32px;padding-bottom:40px}
+  body.in-app{padding-left:calc(232px + 32px);padding-right:32px;padding-bottom:40px}
   .wrap{max-width:1180px}
   .gate{margin-left:auto;margin-right:auto}
   header{padding-block:28px 14px}
@@ -165,10 +167,10 @@ table.rep tr.click{cursor:pointer}
 <!-- Face ID unlock -->
 <div class="card gate" id="unlock" hidden>
   <h1>Puff vendute</h1>
-  <p class="sub">Sblocca con Face ID per aprire la lista.</p>
+  <p class="sub">Sblocca con <span class="bio">Face ID</span> per aprire la lista.</p>
   <button class="add face" id="faceBtn" type="button">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M9 9v1M15 9v1M12 9v4h-1M9.5 15.5a3.5 3.5 0 0 0 5 0"/></svg>
-    Sblocca con Face ID
+    Sblocca con <span class="bio">Face ID</span>
   </button>
   <button class="out" id="usePin" type="button">Usa il PIN</button>
   <p class="note" id="unlockMsg"></p>
@@ -196,9 +198,10 @@ table.rep tr.click{cursor:pointer}
   <!-- HOME: add a sale -->
   <section id="home" class="wrap">
     <div class="card" id="offerFace" hidden>
-      <span class="l">Face ID</span>
-      <p class="sub" style="margin:0">Vuoi entrare con Face ID le prossime volte, senza PIN?</p>
-      <button class="add face" id="enableFace" type="button">Attiva Face ID</button>
+      <span class="l bio">Face ID</span>
+      <p class="sub" style="margin:0">Vuoi entrare con <span class="bio">Face ID</span> le prossime volte, senza PIN?</p>
+      <button class="add face" id="enableFace" type="button">Attiva <span class="bio">Face ID</span></button>
+      <p class="note" id="bioHint" hidden></p>
       <button class="out" id="noFace" type="button">Non ora</button>
     </div>
 
@@ -233,8 +236,9 @@ table.rep tr.click{cursor:pointer}
     </div>
 
     <div class="foot">
+      <button class="out" id="bioToggle" type="button" hidden></button>
       <button class="out" id="blocca" type="button">Blocca</button>
-      <button class="out" id="esci" type="button">Esci da questo telefono</button>
+      <button class="out" id="esci" type="button">Esci da questo dispositivo</button>
     </div>
   </section>
 
@@ -305,7 +309,12 @@ function put(k,v){ try{ v==null ? localStorage.removeItem(k) : localStorage.setI
 const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
 const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const rnd = n => crypto.getRandomValues(new Uint8Array(n));
-function show(id){ ["unlock","lock","app"].forEach(x => $("#"+x).hidden = x!==id); $("#tabs").hidden = id!=="app"; }
+function show(id){ ["unlock","lock","app"].forEach(x => $("#"+x).hidden = x!==id); $("#tabs").hidden = id!=="app"; document.body.classList.toggle("in-app", id==="app"); }
+// Face ID on iPhone/iPad, Touch ID on Mac
+const UA = navigator.userAgent, TOUCH = navigator.maxTouchPoints > 1;
+const BIO = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && TOUCH) ? "Face ID" : /Macintosh/.test(UA) ? "Touch ID" : "impronta / Windows Hello";
+document.querySelectorAll(".bio").forEach(el => el.textContent = BIO);
+const DEVICE = /Macintosh/.test(UA) && !TOUCH ? "Mac" : /Windows/.test(UA) ? "PC" : "telefono";
 const eur = n => (Math.round(n*100)/100).toLocaleString("it-IT", { maximumFractionDigits: 2 }) + " €";
 const incasso = r => (Number(r.qta)||0) * (Number(r.prezzo)||0);
 const isTmp = r => String(r.id).startsWith("tmp-");
@@ -382,7 +391,7 @@ async function enableFace(){
   put("puff_face", JSON.stringify(lock));
   put("puff_pin", null);
 }
-async function unlockFace(){
+async function unlockFace(auto){
   const lock = JSON.parse(get("puff_face") || "null"); if(!lock) return show("lock");
   $("#faceBtn").disabled = true; $("#unlockMsg").textContent = ""; $("#unlockMsg").className = "note";
   try{
@@ -395,19 +404,37 @@ async function unlockFace(){
     apriSubito();
   }catch(err){
     const m = String(err && (err.name || err.message));
-    if(m === "NotAllowedError" || m === "AbortError") $("#unlockMsg").textContent = "Face ID annullato. Premi di nuovo per riprovare.";
-    else { $("#unlockMsg").textContent = "Face ID non ha funzionato: usa il PIN."; $("#unlockMsg").className = "note err"; }
+    if(auto) return; // silent when tried automatically on opening
+    if(m === "NotAllowedError" || m === "AbortError") $("#unlockMsg").textContent = BIO + " annullato. Premi di nuovo per riprovare.";
+    else { $("#unlockMsg").textContent = BIO + " non ha funzionato: usa il PIN."; $("#unlockMsg").className = "note err"; }
   }finally{ $("#faceBtn").disabled = false; }
 }
-$("#faceBtn").addEventListener("click", unlockFace);
+$("#faceBtn").addEventListener("click", () => unlockFace(false));
 $("#usePin").addEventListener("click", () => show("lock"));
 $("#enableFace").addEventListener("click", async () => {
   $("#enableFace").disabled = true;
-  try{ await enableFace(); $("#offerFace").hidden = true; setMsg("Face ID attivato su questo telefono."); }
-  catch(err){ setMsg(err && err.name === "NotAllowedError" ? "Face ID non attivato." : "Non riesco ad attivare Face ID su questo telefono.", true); }
+  try{ await enableFace(); $("#offerFace").hidden = true; setMsg(BIO + " attivato su questo " + DEVICE + "."); bioUI(); }
+  catch(err){ setMsg(err && err.name === "NotAllowedError" ? BIO + " non attivato." : "Non riesco ad attivare " + BIO + " qui." + (/Macintosh/.test(UA) ? " Prova ad aprire il sito con Safari." : ""), true); }
   finally{ $("#enableFace").disabled = false; }
 });
 $("#noFace").addEventListener("click", () => { $("#offerFace").hidden = true; put("puff_noface", "1"); });
+
+// Button under Home to switch Face ID / Touch ID on or off at any time
+async function bioUI(){
+  const b = $("#bioToggle"), ok = await faceOK();
+  if(get("puff_face")){ b.hidden = false; b.textContent = "Disattiva " + BIO; }
+  else if(ok){ b.hidden = false; b.textContent = "Attiva " + BIO; }
+  else { b.hidden = !/Macintosh/.test(UA); b.textContent = BIO + " non disponibile in questo browser"; }
+}
+$("#bioToggle").addEventListener("click", async () => {
+  const b = $("#bioToggle");
+  if(get("puff_face")){ put("puff_face", null); put("puff_pin", PIN); setMsg(BIO + " disattivato su questo " + DEVICE + "."); return bioUI(); }
+  if(!(await faceOK())){ setMsg(BIO + " non è disponibile in questo browser. Apri il sito con Safari e usa Touch ID da lì.", true); return; }
+  b.disabled = true;
+  try{ await enableFace(); $("#offerFace").hidden = true; put("puff_noface", null); setMsg(BIO + " attivato su questo " + DEVICE + "."); }
+  catch(err){ setMsg(err && err.name === "NotAllowedError" ? BIO + " non attivato." : "Non riesco ad attivare " + BIO + " qui.", true); }
+  finally{ b.disabled = false; bioUI(); }
+});
 
 // ---------- tabs (Home | Resoconti | Vendite)
 const TABS = { home:"Home", resoconti:"Resoconti", vendite:"Vendite" };
@@ -425,6 +452,7 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-go]"
 // ---------- open the list
 function entraApp(){
   show("app"); vai(location.hash.slice(1)); setStato();
+  bioUI();
   faceOK().then(ok => { if(ok && !get("puff_face") && !get("puff_noface")) $("#offerFace").hidden = false; });
   clearInterval(poll); poll = setInterval(aggiorna, 8000);
 }
@@ -659,7 +687,7 @@ document.addEventListener("focusout", () => setTimeout(() => { if(!editing()) re
 
 // ---------- start
 function start(){
-  if(get("puff_face")){ show("unlock"); return; }
+  if(get("puff_face")){ show("unlock"); if(/Macintosh/.test(UA) && !TOUCH && document.hasFocus()) unlockFace(true); return; }
   const saved = get("puff_pin");
   if(saved){ PIN = saved; apriSubito(); return; }
   show("lock");
