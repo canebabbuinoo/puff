@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Puff">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icon.png">
+<title>Puff Vendute</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root{
+  --bg:#f5f4f8; --surface:#ffffff; --fg:#1c1a24; --muted:#6c6878; --line:#e3e0ea;
+  --accent:#6a3fd1; --danger:#c23b4a;
+  --display:"Space Grotesk",ui-sans-serif,system-ui,sans-serif;
+  --body:"Inter",ui-sans-serif,system-ui,-apple-system,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#141219; --surface:#1d1a25; --fg:#ece9f3; --muted:#9a95a8; --line:#2e2a39;
+  --accent:#a888f5; --danger:#ef7480; color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:16px 8px;
+  display:flex;align-items:flex-end;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line)}
+h1{font-family:var(--display);font-size:1.6rem;margin:0;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:.85rem;margin:2px 0 0}
+.tot{text-align:right}
+.tot b{display:block;font-family:var(--display);font-size:2rem;line-height:1;color:var(--accent);font-variant-numeric:tabular-nums}
+.tot span{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+form,.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.l{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+input,select,button{font:inherit;color:inherit}
+input[type=text],input[type=number],input[type=password],select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px;min-width:0;font-size:16px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.seg button{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:11px 4px;font-weight:600;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.add{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:13px;font-weight:600;cursor:pointer}
+.add:disabled{opacity:.5;cursor:default}
+.ghost{background:none;border:1px solid var(--line);border-radius:10px;padding:11px;font-weight:600;cursor:pointer}
+.note{font-size:.85rem;color:var(--muted);min-height:1.2em;margin:0}
+.note.err{color:var(--danger)}
+.tbl{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.row{display:grid;grid-template-columns:2rem minmax(0,1fr) 7.5rem 2.2rem;gap:8px;align-items:center;padding:8px 10px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row.h{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600;background:var(--bg)}
+.n{color:var(--muted);font-variant-numeric:tabular-nums;font-size:.85rem}
+.row input[type=text]{padding:8px 10px;background:transparent;border-color:transparent}
+.row input[type=text]:hover{border-color:var(--line)}
+.q{display:flex;gap:4px;min-width:0}
+.q select{padding:8px 6px}
+.q input{padding:8px 6px;width:3.2rem;flex:none;text-align:center}
+.del{border:0;background:transparent;color:var(--muted);font-size:1.2rem;cursor:pointer;border-radius:8px;height:2.2rem}
+.del:hover{color:var(--danger);background:var(--bg)}
+.empty{padding:28px 16px;text-align:center;color:var(--muted)}
+.gate{max-width:340px;margin:16vh auto 0}
+.face{display:flex;align-items:center;justify-content:center;gap:10px}
+.face svg{width:22px;height:22px}
+.out{background:none;border:0;color:var(--muted);font-size:.8rem;text-decoration:underline;cursor:pointer;align-self:center;padding:8px}
+.foot{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+
+<!-- Face ID unlock -->
+<div class="card gate" id="unlock" hidden>
+  <h1>Puff vendute</h1>
+  <p class="sub">Sblocca con Face ID per aprire la lista.</p>
+  <button class="add face" id="faceBtn" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M9 9v1M15 9v1M12 9v4h-1M9.5 15.5a3.5 3.5 0 0 0 5 0"/></svg>
+    Sblocca con Face ID
+  </button>
+  <button class="out" id="usePin" type="button">Usa il PIN</button>
+  <p class="note" id="unlockMsg"></p>
+</div>
+
+<!-- PIN -->
+<form class="gate" id="lock" autocomplete="off" hidden>
+  <h1>Puff vendute</h1>
+  <p class="sub">Inserisci il PIN per aprire la lista.</p>
+  <input type="password" id="pin" inputmode="numeric" placeholder="PIN" maxlength="12" required>
+  <button class="add" id="pinBtn" type="submit">Entra</button>
+  <p class="note" id="pinMsg"></p>
+</form>
+
+<div class="wrap" id="app" hidden>
+  <header>
+    <div><h1>Puff vendute</h1><p class="sub" id="stato">Lista condivisa</p></div>
+    <div class="tot"><b id="tot">0</b><span>puff totali</span></div>
+  </header>
+
+  <div class="card" id="offerFace" hidden>
+    <span class="l">Face ID</span>
+    <p class="sub" style="margin:0">Vuoi entrare con Face ID le prossime volte, senza PIN?</p>
+    <button class="add face" id="enableFace" type="button">Attiva Face ID</button>
+    <button class="out" id="noFace" type="button">Non ora</button>
+  </div>
+
+  <form id="f" autocomplete="off">
+    <label class="l" for="nome">Nome</label>
+    <input type="text" id="nome" placeholder="Es. Marco" maxlength="60" required>
+    <span class="l">Quantità</span>
+    <div class="seg" id="seg">
+      <button type="button" data-v="1" aria-pressed="true">1 puff</button>
+      <button type="button" data-v="2" aria-pressed="false">2 puff</button>
+      <button type="button" data-v="altro" aria-pressed="false">Altro</button>
+    </div>
+    <input type="number" id="altro" min="1" max="999" inputmode="numeric" placeholder="Quante puff?" hidden>
+    <button class="add" id="addBtn" type="submit">Aggiungi</button>
+    <p class="note" id="msg"></p>
+  </form>
+
+  <div class="tbl" id="tbl">
+    <div class="row h"><span>#</span><span>Nome</span><span>Puff</span><span></span></div>
+    <div class="empty">Caricamento…</div>
+  </div>
+  <div class="foot">
+    <button class="out" id="blocca" type="button">Blocca</button>
+    <button class="out" id="esci" type="button">Esci da questo telefono</button>
+  </div>
+</div>
+
+<script>
+const API = "https://script.google.com/macros/s/AKfycbx8LtHjdKGDJTHA04nh5Z0QjFAmXmqegVQMd2lYgtaRV8hPWHgsJYnSJn5qdlgvN7JMgg/exec";
+const $ = s => document.querySelector(s);
+let PIN = "", rows = [], tipo = "1", busy = false, poll = null;
+
+// ---------- storage + encoding helpers
+function get(k){ try{ return localStorage.getItem(k); }catch(_){ return null; } }
+function put(k,v){ try{ v==null ? localStorage.removeItem(k) : localStorage.setItem(k,v); }catch(_){} }
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const rnd = n => crypto.getRandomValues(new Uint8Array(n));
+function show(id){ ["unlock","lock","app"].forEach(x => $("#"+x).hidden = x!==id); }
+
+// ---------- API (Google Apps Script)
+async function call(op, ...args){
+  const r = await fetch(API, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, body: JSON.stringify({ pin: PIN, op, args }) });
+  const j = await r.json();
+  if(!j.ok) throw new Error(j.err || "ERRORE");
+  return j.rows;
+}
+function errText(e){
+  const m = String(e && e.message || e);
+  if(m.includes("PIN_ERRATO")) return "PIN sbagliato.";
+  if(m.includes("BLOCCATO")) return "Troppi tentativi sbagliati: riprova tra un'ora.";
+  return "Connessione persa, riprova.";
+}
+
+// ---------- Face ID (passkey). The PIN is encrypted with a key only Face ID can unlock (WebAuthn PRF);
+// on phones without PRF the passkey simply guards the saved PIN.
+const faceOK = async () => !!(window.PublicKeyCredential && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(() => false));
+async function aesKey(prfOut){ const h = await crypto.subtle.digest("SHA-256", prfOut); return crypto.subtle.importKey("raw", h, "AES-GCM", false, ["encrypt","decrypt"]); }
+async function assertFace(credId, salt){
+  const cred = await navigator.credentials.get({ publicKey: {
+    challenge: rnd(32), rpId: location.hostname, timeout: 60000, userVerification: "required",
+    allowCredentials: [{ type:"public-key", id: credId }],
+    extensions: { prf: { eval: { first: salt } } }
+  }});
+  const prf = cred.getClientExtensionResults().prf;
+  return prf && prf.results && prf.results.first || null;
+}
+async function enableFace(){
+  const salt = rnd(32);
+  const cred = await navigator.credentials.create({ publicKey: {
+    challenge: rnd(32), timeout: 60000,
+    rp: { name: "Puff Vendute", id: location.hostname },
+    user: { id: rnd(16), name: "Puff Vendute", displayName: "Puff Vendute" },
+    pubKeyCredParams: [{ type:"public-key", alg:-7 }, { type:"public-key", alg:-257 }],
+    authenticatorSelection: { authenticatorAttachment:"platform", residentKey:"preferred", userVerification:"required" },
+    extensions: { prf: { eval: { first: salt } } }
+  }});
+  const credId = new Uint8Array(cred.rawId);
+  const ext = cred.getClientExtensionResults().prf || {};
+  let out = ext.results && ext.results.first;
+  if(!out && ext.enabled) out = await assertFace(credId, salt); // some phones give the key only on use
+  const lock = { credId: b64(credId), salt: b64(salt) };
+  if(out){
+    const iv = rnd(12);
+    const ct = await crypto.subtle.encrypt({ name:"AES-GCM", iv }, await aesKey(out), new TextEncoder().encode(PIN));
+    Object.assign(lock, { mode:"prf", iv: b64(iv), ct: b64(ct) });
+  } else {
+    Object.assign(lock, { mode:"gate", pin: PIN });
+  }
+  put("puff_face", JSON.stringify(lock));
+  put("puff_pin", null);
+}
+async function unlockFace(){
+  const lock = JSON.parse(get("puff_face") || "null"); if(!lock) return show("lock");
+  $("#faceBtn").disabled = true; $("#unlockMsg").textContent = ""; $("#unlockMsg").className = "note";
+  try{
+    const out = await assertFace(unb64(lock.credId), unb64(lock.salt));
+    if(lock.mode === "prf"){
+      if(!out) throw new Error("NOPRF");
+      const pt = await crypto.subtle.decrypt({ name:"AES-GCM", iv: unb64(lock.iv) }, await aesKey(out), unb64(lock.ct));
+      PIN = new TextDecoder().decode(pt);
+    } else PIN = lock.pin;
+    await apri();
+  }catch(err){
+    const m = String(err && (err.name || err.message));
+    if(m.includes("PIN_ERRATO")){ put("puff_face", null); $("#pinMsg").textContent = "Il PIN è cambiato: inseriscilo di nuovo."; show("lock"); }
+    else if(m === "NotAllowedError" || m === "AbortError") $("#unlockMsg").textContent = "Face ID annullato. Premi di nuovo per riprovare.";
+    else if(m === "TypeError" || m.includes("Failed") || m.includes("Load")){ $("#unlockMsg").textContent = "Connessione persa, riprova."; $("#unlockMsg").className = "note err"; }
+    else { $("#unlockMsg").textContent = "Face ID non ha funzionato: usa il PIN."; $("#unlockMsg").className = "note err"; }
+  }finally{ $("#faceBtn").disabled = false; }
+}
+$("#faceBtn").addEventListener("click", unlockFace);
+$("#usePin").addEventListener("click", () => show("lock"));
+$("#enableFace").addEventListener("click", async () => {
+  $("#enableFace").disabled = true;
+  try{ await enableFace(); $("#offerFace").hidden = true; setMsg("Face ID attivato su questo telefono."); }
+  catch(err){ setMsg(err && err.name === "NotAllowedError" ? "Face ID non attivato." : "Non riesco ad attivare Face ID su questo telefono.", true); }
+  finally{ $("#enableFace").disabled = false; }
+});
+$("#noFace").addEventListener("click", () => { $("#offerFace").hidden = true; put("puff_noface", "1"); });
+
+// ---------- open the list
+async function apri(){
+  rows = await call("lista");
+  show("app"); render();
+  if(!get("puff_face") && !get("puff_noface") && await faceOK()) $("#offerFace").hidden = false;
+  clearInterval(poll); poll = setInterval(aggiorna, 8000);
+}
+$("#lock").addEventListener("submit", async e => {
+  e.preventDefault(); PIN = $("#pin").value.trim();
+  $("#pinBtn").disabled = true; $("#pinMsg").textContent = "Controllo…"; $("#pinMsg").className = "note";
+  try{
+    await apri(); $("#pin").value = "";
+    if(!get("puff_face")) put("puff_pin", PIN);
+  }catch(err){ $("#pinMsg").textContent = errText(err); $("#pinMsg").className = "note err"; }
+  finally{ $("#pinBtn").disabled = false; }
+});
+$("#blocca").addEventListener("click", () => { PIN = ""; rows = []; clearInterval(poll); start(); });
+$("#esci").addEventListener("click", () => { ["puff_face","puff_pin","puff_noface"].forEach(k => put(k, null)); location.reload(); });
+
+// ---------- add form
+function setMsg(t, err){ const m = $("#msg"); m.textContent = t || ""; m.className = "note" + (err ? " err" : ""); }
+$("#seg").addEventListener("click", e => {
+  const b = e.target.closest("button"); if(!b) return;
+  tipo = b.dataset.v;
+  document.querySelectorAll("#seg button").forEach(x => x.setAttribute("aria-pressed", x===b ? "true" : "false"));
+  $("#altro").hidden = tipo !== "altro";
+  if(tipo === "altro") $("#altro").focus();
+});
+$("#f").addEventListener("submit", async e => {
+  e.preventDefault();
+  const nome = $("#nome").value.trim(); if(!nome){ $("#nome").focus(); return; }
+  const qta = tipo === "altro" ? Number($("#altro").value) : Number(tipo);
+  if(!qta || qta < 1){ setMsg("Scrivi quante puff in “Altro”.", true); $("#altro").focus(); return; }
+  $("#addBtn").disabled = true; busy = true;
+  try{
+    rows = await call("aggiungi", nome, tipo, qta);
+    $("#nome").value = ""; $("#altro").value = ""; setMsg("Aggiunto: " + nome + " · " + qta + " puff"); render();
+  }catch(err){ setMsg(errText(err), true); }
+  finally{ $("#addBtn").disabled = false; busy = false; }
+});
+async function salva(id, nome, t, q){
+  busy = true;
+  try{ rows = await call("modifica", id, nome, t, q); setMsg(""); }
+  catch(err){ setMsg(errText(err), true); }
+  finally{ busy = false; render(); }
+}
+
+// ---------- keep both phones in sync
+async function aggiorna(){
+  if(busy || document.hidden || !PIN) return;
+  const a = document.activeElement; if(a && a.closest && a.closest(".row")) return;
+  try{ const r = await call("lista"); if(!busy){ rows = r; render(); } $("#stato").textContent = "Lista condivisa"; }
+  catch(_){ $("#stato").textContent = "Offline: riprovo…"; }
+}
+document.addEventListener("visibilitychange", () => { if(!document.hidden) aggiorna(); });
+
+function render(){
+  const a = document.activeElement; if(a && a.closest && a.closest(".row")) return;
+  const tbl = $("#tbl");
+  tbl.querySelectorAll(".row:not(.h),.empty").forEach(n => n.remove());
+  $("#tot").textContent = rows.reduce((s, r) => s + (Number(r.qta) || 0), 0);
+  if(!rows.length){
+    const e = document.createElement("div"); e.className = "empty";
+    e.textContent = "Nessuna vendita ancora. Scrivi un nome sopra e premi Aggiungi.";
+    tbl.appendChild(e); return;
+  }
+  rows.forEach((r, i) => {
+    const row = document.createElement("div"); row.className = "row";
+    const n = document.createElement("span"); n.className = "n"; n.textContent = (i+1) + ".";
+    const nm = document.createElement("input"); nm.type = "text"; nm.value = r.nome; nm.maxLength = 60;
+    nm.addEventListener("change", () => { if(nm.value.trim()) salva(r.id, nm.value.trim(), null, null); });
+    const q = document.createElement("div"); q.className = "q";
+    const sel = document.createElement("select");
+    [["1","1 puff"],["2","2 puff"],["altro","Altro"]].forEach(([v,t]) => { const o = document.createElement("option"); o.value = v; o.textContent = t; sel.appendChild(o); });
+    sel.value = r.tipo;
+    const num = document.createElement("input"); num.type = "number"; num.min = "1"; num.inputMode = "numeric";
+    num.value = r.tipo === "altro" ? r.qta : ""; num.hidden = r.tipo !== "altro";
+    sel.addEventListener("change", () => {
+      if(sel.value === "altro"){ num.hidden = false; num.value = num.value || 3; num.focus(); salva(r.id, null, "altro", Number(num.value)); }
+      else salva(r.id, null, sel.value, Number(sel.value));
+    });
+    num.addEventListener("change", () => salva(r.id, null, "altro", Math.max(1, Number(num.value) || 1)));
+    q.append(sel, num);
+    const del = document.createElement("button"); del.className = "del"; del.type = "button"; del.textContent = "×";
+    del.setAttribute("aria-label", "Elimina " + r.nome);
+    let armed = false;
+    del.addEventListener("click", async () => {
+      if(!armed){ armed = true; del.textContent = "?"; setTimeout(() => { armed = false; del.textContent = "×"; }, 2500); return; }
+      busy = true;
+      try{ rows = await call("elimina", r.id); }catch(err){ setMsg(errText(err), true); }
+      finally{ busy = false; render(); }
+    });
+    row.append(n, nm, q, del); tbl.appendChild(row);
+  });
+}
+document.addEventListener("focusout", () => setTimeout(() => { const a = document.activeElement; if(!(a && a.closest && a.closest(".row"))) render(); }, 0));
+
+// ---------- start
+function start(){
+  if(get("puff_face")){ show("unlock"); return; }
+  const saved = get("puff_pin");
+  if(saved){ PIN = saved; apri().catch(() => { put("puff_pin", null); PIN = ""; show("lock"); }); return; }
+  show("lock");
+}
+start();
+</script>
+</body>
+</html>
