@@ -34,8 +34,9 @@ header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var
 h1{font-family:var(--display);font-size:1.6rem;margin:0;letter-spacing:-.01em}
 h2{font-family:var(--display);font-size:1.05rem;margin:0}
 .sub{color:var(--muted);font-size:.85rem;margin:2px 0 0}
-.tots{display:flex;gap:16px;text-align:right}
-.tot b{display:block;font-family:var(--display);font-size:1.6rem;line-height:1;color:var(--accent);font-variant-numeric:tabular-nums}
+.tots{display:flex;gap:12px;text-align:right}
+.tot b{display:block;font-family:var(--display);font-size:1.35rem;line-height:1.1;color:var(--accent);font-variant-numeric:tabular-nums}
+.tot:first-child b{color:var(--fg)}
 .tot.eur b{color:var(--money)}
 .tot span{font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
 form,.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:12px}
@@ -80,11 +81,33 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .del:hover{color:var(--danger);background:var(--bg)}
 /* bottom tab bar */
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);
-  display:grid;grid-template-columns:1fr 1fr;padding:6px max(16px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+  display:grid;grid-template-columns:1fr 1fr 1fr;padding:6px max(16px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 nav.tabs button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px;color:var(--muted);font-size:.75rem;font-weight:600;cursor:pointer;border-radius:10px}
 nav.tabs button svg{width:24px;height:24px}
 nav.tabs button[aria-current="page"]{color:var(--accent)}
 section.wrap{width:100%}
+header h1{font-size:1.35rem}
+/* reports */
+.weeknav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.weeknav button{background:var(--bg);border:1px solid var(--line);border-radius:10px;width:2.6rem;height:2.4rem;font-size:1.2rem;cursor:pointer}
+.weeknav button:disabled{opacity:.35;cursor:default}
+.weeknav .wl{text-align:center;min-width:0}
+.scroll{overflow-x:auto}
+table.rep{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+table.rep th{font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600;text-align:right;padding:6px 6px 8px}
+table.rep th:first-child,table.rep td:first-child{text-align:left}
+table.rep td{padding:9px 6px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
+table.rep td.bar{width:34%;padding-left:10px}
+table.rep .b{height:8px;border-radius:4px;background:var(--accent);min-width:2px}
+table.rep tr.oggi td{background:var(--accent-soft);font-weight:600}
+table.rep tr.zero td{color:var(--muted)}
+table.rep tr.tot td{font-weight:700;border-top:2px solid var(--line)}
+table.rep td.eur{color:var(--money)}
+table.rep tr.click{cursor:pointer}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kpi{background:var(--bg);border-radius:10px;padding:10px}
+.kpi b{display:block;font-family:var(--display);font-size:1.25rem;font-variant-numeric:tabular-nums}
+.kpi span{font-size:.7rem;color:var(--muted)}
 #msg2:empty{display:none}
 [hidden]{display:none!important}
 </style>
@@ -116,6 +139,7 @@ section.wrap{width:100%}
   <header>
     <div><h1 id="titolo">Home</h1><p class="sub" id="stato">Lista condivisa</p></div>
     <div class="tots">
+      <div class="tot"><b id="totVend">0</b><span>vendite</span></div>
       <div class="tot"><b id="tot">0</b><span>puff</span></div>
       <div class="tot eur"><b id="totEur">0 €</b><span>incasso</span></div>
     </div>
@@ -166,6 +190,40 @@ section.wrap{width:100%}
     </div>
   </section>
 
+  <!-- RESOCONTI: per day and per week -->
+  <section id="resoconti" class="wrap" hidden>
+    <div class="card">
+      <div class="weeknav">
+        <button type="button" id="wPrev" aria-label="Settimana prima">‹</button>
+        <div class="wl"><h2 id="wTitolo">Questa settimana</h2><p class="sub" id="wDate"></p></div>
+        <button type="button" id="wNext" aria-label="Settimana dopo">›</button>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><b id="kVend">0</b><span>vendite</span></div>
+        <div class="kpi"><b id="kPuff">0</b><span>puff</span></div>
+        <div class="kpi"><b id="kEur">0 €</b><span>incasso</span></div>
+      </div>
+      <div class="scroll">
+        <table class="rep" id="tGiorni">
+          <thead><tr><th>Giorno</th><th>Vendite</th><th>Puff</th><th></th><th>Incasso</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="sub" id="wMedia"></p>
+    </div>
+
+    <div class="card">
+      <h2>Tutte le settimane</h2>
+      <div class="scroll">
+        <table class="rep" id="tSett">
+          <thead><tr><th>Settimana</th><th>Vendite</th><th>Puff</th><th>Incasso</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="sub">Tocca una settimana per vederla giorno per giorno.</p>
+    </div>
+  </section>
+
   <!-- VENDITE: everyone sold to, editable -->
   <section id="vendite" class="wrap" hidden>
     <input type="search" id="cerca" placeholder="Cerca un nome…" autocomplete="off">
@@ -178,6 +236,10 @@ section.wrap{width:100%}
   <button type="button" data-go="home" aria-current="page">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>
     Home
+  </button>
+  <button type="button" data-go="resoconti">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>
+    Resoconti
   </button>
   <button type="button" data-go="vendite">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>
@@ -282,10 +344,11 @@ $("#enableFace").addEventListener("click", async () => {
 $("#noFace").addEventListener("click", () => { $("#offerFace").hidden = true; put("puff_noface", "1"); });
 
 // ---------- tabs (Home | Vendite)
+const TABS = { home:"Home", resoconti:"Resoconti", vendite:"Vendite" };
 function vai(t){
-  tab = t === "vendite" ? "vendite" : "home";
-  $("#home").hidden = tab !== "home"; $("#vendite").hidden = tab !== "vendite";
-  $("#titolo").textContent = tab === "home" ? "Home" : "Vendite";
+  tab = TABS[t] ? t : "home";
+  Object.keys(TABS).forEach(k => $("#" + k).hidden = k !== tab);
+  $("#titolo").textContent = TABS[tab];
   document.querySelectorAll("#tabs button").forEach(b => b.dataset.go === tab ? b.setAttribute("aria-current","page") : b.removeAttribute("aria-current"));
   if(location.hash !== "#" + tab) history.replaceState(null, "", "#" + tab);
   window.scrollTo(0, 0); render();
@@ -295,7 +358,7 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-go]"
 // ---------- open the list
 async function apri(){
   rows = await call("lista");
-  show("app"); vai(location.hash === "#vendite" ? "vendite" : "home");
+  show("app"); vai(location.hash.slice(1));
   if(!get("puff_face") && !get("puff_noface") && await faceOK()) $("#offerFace").hidden = false;
   clearInterval(poll); poll = setInterval(aggiorna, 8000);
 }
@@ -365,11 +428,74 @@ function quando(t){
   return d.toLocaleDateString("it-IT", { day:"numeric", month:"short" }) + " · " + d.toLocaleTimeString("it-IT", { hour:"2-digit", minute:"2-digit" });
 }
 function render(){
+  $("#totVend").textContent = rows.length;
   $("#tot").textContent = rows.reduce((s, r) => s + (Number(r.qta) || 0), 0);
   $("#totEur").textContent = eur(rows.reduce((s, r) => s + incasso(r), 0));
   renderRecent();
+  renderReport();
   if(!editing()) renderList();
 }
+
+// ---------- reports (weeks start on Monday, local time; the sale date is set automatically when added)
+let wOff = 0;
+const DAY = 86400000;
+function dayStart(t){ const d = new Date(t); d.setHours(0,0,0,0); return d; }
+function weekStart(t){ const d = dayStart(t); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d; }
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const fmtD = (d, o) => d.toLocaleDateString("it-IT", o);
+function sum(list){ return { v: list.length, p: list.reduce((s, r) => s + (Number(r.qta) || 0), 0), e: list.reduce((s, r) => s + incasso(r), 0) }; }
+function td(text, cls){ const c = document.createElement("td"); c.textContent = text; if(cls) c.className = cls; return c; }
+function renderReport(){
+  const thisWeek = weekStart(Date.now());
+  const first = rows.length ? weekStart(Math.min(...rows.map(r => r.t || Date.now()))) : thisWeek;
+  const maxBack = Math.round((thisWeek - first) / (7 * DAY));
+  wOff = Math.max(-maxBack, Math.min(0, wOff));
+  const ws = addDays(thisWeek, wOff * 7), we = addDays(ws, 7);
+  $("#wPrev").disabled = wOff <= -maxBack; $("#wNext").disabled = wOff >= 0;
+  $("#wTitolo").textContent = wOff === 0 ? "Questa settimana" : wOff === -1 ? "Settimana scorsa" : "Settimana";
+  $("#wDate").textContent = fmtD(ws, { day:"numeric", month:"short" }) + " – " + fmtD(addDays(ws, 6), { day:"numeric", month:"short", year:"numeric" });
+
+  const inWeek = rows.filter(r => r.t >= ws.getTime() && r.t < we.getTime());
+  const w = sum(inWeek);
+  $("#kVend").textContent = w.v; $("#kPuff").textContent = w.p; $("#kEur").textContent = eur(w.e);
+
+  const days = [...Array(7)].map((_, i) => { const d = addDays(ws, i); const n = addDays(d, 1); return { d, s: sum(inWeek.filter(r => r.t >= d.getTime() && r.t < n.getTime())) }; });
+  const maxP = Math.max(1, ...days.map(x => x.s.p));
+  const today = dayStart(Date.now()).getTime();
+  const tb = $("#tGiorni tbody"); tb.textContent = "";
+  days.forEach(({ d, s }) => {
+    const tr = document.createElement("tr");
+    if(d.getTime() === today) tr.className = "oggi"; else if(!s.v) tr.className = "zero";
+    const name = fmtD(d, { weekday:"short", day:"numeric" });
+    tr.append(td(name.charAt(0).toUpperCase() + name.slice(1) + (d.getTime() === today ? " · oggi" : "")), td(s.v), td(s.p));
+    const bar = td("", "bar"); const b = document.createElement("div"); b.className = "b"; b.style.width = (s.p / maxP * 100) + "%"; if(!s.p) b.style.opacity = ".15"; bar.appendChild(b);
+    tr.append(bar, td(eur(s.e), "eur"));
+    tb.appendChild(tr);
+  });
+  const tot = document.createElement("tr"); tot.className = "tot";
+  tot.append(td("Totale"), td(w.v), td(w.p), td(""), td(eur(w.e), "eur")); tb.appendChild(tot);
+
+  const passed = wOff === 0 ? ((new Date().getDay() + 6) % 7) + 1 : 7;
+  const best = days.reduce((a, x) => x.s.p > a.s.p ? x : a, days[0]);
+  $("#wMedia").textContent = w.p
+    ? "Media: " + (Math.round(w.p / passed * 10) / 10).toLocaleString("it-IT") + " puff al giorno · giorno migliore: " + fmtD(best.d, { weekday:"long" }) + " (" + best.s.p + ")"
+    : "Nessuna vendita in questa settimana.";
+
+  // all weeks, newest first
+  const map = new Map();
+  rows.forEach(r => { const k = weekStart(r.t || Date.now()).getTime(); if(!map.has(k)) map.set(k, []); map.get(k).push(r); });
+  if(!map.has(thisWeek.getTime())) map.set(thisWeek.getTime(), []);
+  const st = $("#tSett tbody"); st.textContent = "";
+  [...map.keys()].sort((a, b) => b - a).forEach(k => {
+    const s = sum(map.get(k)), d = new Date(k);
+    const tr = document.createElement("tr"); tr.className = "click" + (k === ws.getTime() ? " oggi" : "");
+    tr.append(td(fmtD(d, { day:"numeric", month:"short" }) + " – " + fmtD(addDays(d, 6), { day:"numeric", month:"short" })), td(s.v), td(s.p), td(eur(s.e), "eur"));
+    tr.addEventListener("click", () => { wOff = Math.round((k - thisWeek.getTime()) / (7 * DAY)); renderReport(); window.scrollTo(0, 0); });
+    st.appendChild(tr);
+  });
+}
+$("#wPrev").addEventListener("click", () => { wOff--; renderReport(); });
+$("#wNext").addEventListener("click", () => { wOff++; renderReport(); });
 function renderRecent(){
   const box = $("#recent"); box.textContent = "";
   const last = rows.slice(-3).reverse();
@@ -378,7 +504,7 @@ function renderRecent(){
     const it = document.createElement("div"); it.className = "it";
     const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = r.nome;
     const meta = document.createElement("span"); meta.className = "meta";
-    meta.textContent = r.qta + " puff" + (r.ptipo ? " · " + eur(incasso(r)) : "");
+    meta.textContent = r.qta + " puff" + (r.ptipo ? " · " + eur(incasso(r)) : "") + " · " + quando(r.t);
     it.append(nm, meta); box.appendChild(it);
   });
 }
