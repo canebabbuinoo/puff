@@ -205,7 +205,7 @@ table.rep tr.click{cursor:pointer}
       </div>
       <div class="scroll">
         <table class="rep" id="tGiorni">
-          <thead><tr><th>Giorno</th><th>Vendite</th><th>Puff</th><th></th><th>Incasso</th></tr></thead>
+          <thead><tr><th>Giorno</th><th>Vendite</th><th>Puff</th><th>Incasso</th></tr></thead>
           <tbody></tbody>
         </table>
       </div>
@@ -460,20 +460,17 @@ function renderReport(){
   $("#kVend").textContent = w.v; $("#kPuff").textContent = w.p; $("#kEur").textContent = eur(w.e);
 
   const days = [...Array(7)].map((_, i) => { const d = addDays(ws, i); const n = addDays(d, 1); return { d, s: sum(inWeek.filter(r => r.t >= d.getTime() && r.t < n.getTime())) }; });
-  const maxP = Math.max(1, ...days.map(x => x.s.p));
   const today = dayStart(Date.now()).getTime();
   const tb = $("#tGiorni tbody"); tb.textContent = "";
   days.forEach(({ d, s }) => {
     const tr = document.createElement("tr");
     if(d.getTime() === today) tr.className = "oggi"; else if(!s.v) tr.className = "zero";
     const name = fmtD(d, { weekday:"short", day:"numeric" });
-    tr.append(td(name.charAt(0).toUpperCase() + name.slice(1) + (d.getTime() === today ? " · oggi" : "")), td(s.v), td(s.p));
-    const bar = td("", "bar"); const b = document.createElement("div"); b.className = "b"; b.style.width = (s.p / maxP * 100) + "%"; if(!s.p) b.style.opacity = ".15"; bar.appendChild(b);
-    tr.append(bar, td(eur(s.e), "eur"));
+    tr.append(td(name.charAt(0).toUpperCase() + name.slice(1) + (d.getTime() === today ? " · oggi" : "")), td(s.v), td(s.p), td(eur(s.e), "eur"));
     tb.appendChild(tr);
   });
   const tot = document.createElement("tr"); tot.className = "tot";
-  tot.append(td("Totale"), td(w.v), td(w.p), td(""), td(eur(w.e), "eur")); tb.appendChild(tot);
+  tot.append(td("Totale"), td(w.v), td(w.p), td(eur(w.e), "eur")); tb.appendChild(tot);
 
   const passed = wOff === 0 ? ((new Date().getDay() + 6) % 7) + 1 : 7;
   const best = days.reduce((a, x) => x.s.p > a.s.p ? x : a, days[0]);
