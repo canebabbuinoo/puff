@@ -10,7 +10,10 @@
 <link rel="apple-touch-icon" href="icon.png">
 <title>Puff Vendute</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" media="print" onload="this.media='all'">
 <style>
 :root{
   --bg:#f5f4f8; --surface:#ffffff; --fg:#1c1a24; --muted:#6c6878; --line:#e3e0ea;
@@ -104,10 +107,11 @@ table.rep tr.zero td{color:var(--muted)}
 table.rep tr.tot td{font-weight:700;border-top:2px solid var(--line)}
 table.rep td.eur{color:var(--money)}
 table.rep tr.click{cursor:pointer}
-.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .kpi{background:var(--bg);border-radius:10px;padding:10px}
 .kpi b{display:block;font-family:var(--display);font-size:1.25rem;font-variant-numeric:tabular-nums}
-.kpi span{font-size:.7rem;color:var(--muted)}
+.kpi span{font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+.kpi:last-child b{color:var(--money)}
 #msg2:empty{display:none}
 [hidden]{display:none!important}
 </style>
@@ -173,7 +177,7 @@ table.rep tr.click{cursor:pointer}
         <button type="button" data-v="15" aria-pressed="false">15 €</button>
         <button type="button" data-v="altro" aria-pressed="false">Altro</button>
       </div>
-      <input type="number" id="altroPrezzo" min="0" max="9999" step="0.5" inputmode="decimal" placeholder="Prezzo in € per puff" hidden>
+      <input type="number" id="altroPrezzo" min="0" max="9999" step="any" inputmode="decimal" placeholder="Prezzo in € per puff" hidden>
 
       <button class="add" id="addBtn" type="submit">Aggiungi vendita</button>
       <p class="note" id="msg"></p>
@@ -199,13 +203,12 @@ table.rep tr.click{cursor:pointer}
         <button type="button" id="wNext" aria-label="Settimana dopo">›</button>
       </div>
       <div class="kpis">
-        <div class="kpi"><b id="kVend">0</b><span>vendite</span></div>
-        <div class="kpi"><b id="kPuff">0</b><span>puff</span></div>
-        <div class="kpi"><b id="kEur">0 €</b><span>incasso</span></div>
+        <div class="kpi"><span>Vendite</span><b id="kPuff">0 puff</b></div>
+        <div class="kpi"><span>Incasso</span><b id="kEur">0 €</b></div>
       </div>
       <div class="scroll">
         <table class="rep" id="tGiorni">
-          <thead><tr><th>Giorno</th><th>Vendite</th><th>Puff</th><th>Incasso</th></tr></thead>
+          <thead><tr><th>Giorno</th><th>Vendite</th><th>Incasso</th></tr></thead>
           <tbody></tbody>
         </table>
       </div>
@@ -216,7 +219,7 @@ table.rep tr.click{cursor:pointer}
       <h2>Tutte le settimane</h2>
       <div class="scroll">
         <table class="rep" id="tSett">
-          <thead><tr><th>Settimana</th><th>Vendite</th><th>Puff</th><th>Incasso</th></tr></thead>
+          <thead><tr><th>Settimana</th><th>Vendite</th><th>Incasso</th></tr></thead>
           <tbody></tbody>
         </table>
       </div>
@@ -250,7 +253,7 @@ table.rep tr.click{cursor:pointer}
 <script>
 const API = "https://script.google.com/macros/s/AKfycbx8LtHjdKGDJTHA04nh5Z0QjFAmXmqegVQMd2lYgtaRV8hPWHgsJYnSJn5qdlgvN7JMgg/exec";
 const $ = s => document.querySelector(s);
-let PIN = "", rows = [], qTipo = "1", pTipo = "10", busy = false, poll = null, tab = "home";
+let PIN = "", rows = [], qTipo = "1", pTipo = "10", pending = 0, poll = null, tab = "home", armedId = null, armTimer = null;
 
 // ---------- storage + encoding helpers
 function get(k){ try{ return localStorage.getItem(k); }catch(_){ return null; } }
@@ -261,6 +264,7 @@ const rnd = n => crypto.getRandomValues(new Uint8Array(n));
 function show(id){ ["unlock","lock","app"].forEach(x => $("#"+x).hidden = x!==id); $("#tabs").hidden = id!=="app"; }
 const eur = n => (Math.round(n*100)/100).toLocaleString("it-IT", { maximumFractionDigits: 2 }) + " €";
 const incasso = r => (Number(r.qta)||0) * (Number(r.prezzo)||0);
+const isTmp = r => String(r.id).startsWith("tmp-");
 
 // ---------- API (Google Apps Script)
 async function call(op, ...args){
@@ -273,8 +277,28 @@ function errText(e){
   const m = String(e && e.message || e);
   if(m.includes("PIN_ERRATO")) return "PIN sbagliato.";
   if(m.includes("BLOCCATO")) return "Troppi tentativi sbagliati: riprova tra un'ora.";
-  return "Connessione persa, riprova.";
+  return "Connessione persa: la modifica non è stata salvata, riprova.";
 }
+// Server answer = source of truth. Saved on the phone so the next opening is instant.
+function fromServer(r){ rows = r; put("puff_cache", JSON.stringify(r)); }
+function cached(){ try{ return JSON.parse(get("puff_cache") || "null"); }catch(_){ return null; } }
+
+// Instant changes: update the screen first, save in the background.
+// While several saves are in flight, only the last answer replaces the list (no flicker back to old values).
+async function mutate(local, op, ...args){
+  local(); render();
+  pending++; setStato();
+  try{
+    const r = await call(op, ...args);
+    if(--pending === 0) fromServer(r);
+    if($("#msg").classList.contains("err")) setMsg("");
+  }catch(err){
+    pending--;
+    setMsg(errText(err), true);
+    try{ if(pending === 0) fromServer(await call("lista")); }catch(_){}
+  }finally{ setStato(); render(); }
+}
+function setStato(){ $("#stato").textContent = pending ? "Salvataggio…" : "Lista condivisa · salvata"; }
 
 // ---------- Face ID (passkey). The PIN is encrypted with a key only Face ID can unlock (WebAuthn PRF);
 // on phones without PRF the passkey simply guards the saved PIN.
@@ -324,12 +348,10 @@ async function unlockFace(){
       const pt = await crypto.subtle.decrypt({ name:"AES-GCM", iv: unb64(lock.iv) }, await aesKey(out), unb64(lock.ct));
       PIN = new TextDecoder().decode(pt);
     } else PIN = lock.pin;
-    await apri();
+    apriSubito();
   }catch(err){
     const m = String(err && (err.name || err.message));
-    if(String(err && err.message).includes("PIN_ERRATO")){ put("puff_face", null); $("#pinMsg").textContent = "Il PIN è cambiato: inseriscilo di nuovo."; show("lock"); }
-    else if(m === "NotAllowedError" || m === "AbortError") $("#unlockMsg").textContent = "Face ID annullato. Premi di nuovo per riprovare.";
-    else if(m === "TypeError" || m.includes("Failed") || m.includes("Load")){ $("#unlockMsg").textContent = "Connessione persa, riprova."; $("#unlockMsg").className = "note err"; }
+    if(m === "NotAllowedError" || m === "AbortError") $("#unlockMsg").textContent = "Face ID annullato. Premi di nuovo per riprovare.";
     else { $("#unlockMsg").textContent = "Face ID non ha funzionato: usa il PIN."; $("#unlockMsg").className = "note err"; }
   }finally{ $("#faceBtn").disabled = false; }
 }
@@ -343,7 +365,7 @@ $("#enableFace").addEventListener("click", async () => {
 });
 $("#noFace").addEventListener("click", () => { $("#offerFace").hidden = true; put("puff_noface", "1"); });
 
-// ---------- tabs (Home | Vendite)
+// ---------- tabs (Home | Resoconti | Vendite)
 const TABS = { home:"Home", resoconti:"Resoconti", vendite:"Vendite" };
 function vai(t){
   tab = TABS[t] ? t : "home";
@@ -351,28 +373,42 @@ function vai(t){
   $("#titolo").textContent = TABS[tab];
   document.querySelectorAll("#tabs button").forEach(b => b.dataset.go === tab ? b.setAttribute("aria-current","page") : b.removeAttribute("aria-current"));
   if(location.hash !== "#" + tab) history.replaceState(null, "", "#" + tab);
+  if(!$("#msg").classList.contains("err")) setMsg("");
   window.scrollTo(0, 0); render();
 }
 document.addEventListener("click", e => { const b = e.target.closest("[data-go]"); if(b) vai(b.dataset.go); });
 
 // ---------- open the list
-async function apri(){
-  rows = await call("lista");
-  show("app"); vai(location.hash.slice(1));
-  if(!get("puff_face") && !get("puff_noface") && await faceOK()) $("#offerFace").hidden = false;
+function entraApp(){
+  show("app"); vai(location.hash.slice(1)); setStato();
+  faceOK().then(ok => { if(ok && !get("puff_face") && !get("puff_noface")) $("#offerFace").hidden = false; });
   clearInterval(poll); poll = setInterval(aggiorna, 8000);
+}
+// After Face ID / saved PIN: show the copy saved on this phone at once, then refresh from Google.
+function apriSubito(){
+  const c = cached();
+  if(c){ rows = c; entraApp(); $("#stato").textContent = "Aggiornamento…"; }
+  call("lista").then(r => { fromServer(r); if(c) { setStato(); render(); } else entraApp(); })
+    .catch(err => {
+      if(String(err && err.message).includes("PIN_ERRATO")){ esci(); $("#pinMsg").textContent = "Il PIN è cambiato: inseriscilo di nuovo."; return; }
+      if(c) $("#stato").textContent = "Offline: mostro l'ultima copia";
+      else { show(get("puff_face") ? "unlock" : "lock"); const m = $(get("puff_face") ? "#unlockMsg" : "#pinMsg"); m.textContent = "Connessione assente, riprova."; m.className = "note err"; }
+    });
 }
 $("#lock").addEventListener("submit", async e => {
   e.preventDefault(); PIN = $("#pin").value.trim();
   $("#pinBtn").disabled = true; $("#pinMsg").textContent = "Controllo…"; $("#pinMsg").className = "note";
   try{
-    await apri(); $("#pin").value = "";
+    fromServer(await call("lista"));
+    $("#pin").value = ""; $("#pinMsg").textContent = "";
     if(!get("puff_face")) put("puff_pin", PIN);
-  }catch(err){ $("#pinMsg").textContent = errText(err); $("#pinMsg").className = "note err"; }
+    entraApp();
+  }catch(err){ $("#pinMsg").textContent = errText(err).replace(": la modifica non è stata salvata", ""); $("#pinMsg").className = "note err"; }
   finally{ $("#pinBtn").disabled = false; }
 });
+function esci(){ ["puff_face","puff_pin","puff_noface","puff_cache"].forEach(k => put(k, null)); PIN = ""; rows = []; clearInterval(poll); show("lock"); }
 $("#blocca").addEventListener("click", () => { PIN = ""; rows = []; clearInterval(poll); put("puff_pin", null); start(); });
-$("#esci").addEventListener("click", () => { ["puff_face","puff_pin","puff_noface"].forEach(k => put(k, null)); location.reload(); });
+$("#esci").addEventListener("click", esci);
 
 // ---------- add form (Home)
 function setMsg(t, err){ for(const id of ["#msg","#msg2"]){ const m = $(id); m.textContent = t || ""; m.className = "note" + (err ? " err" : ""); } }
@@ -387,39 +423,37 @@ function segmented(segId, onPick){
 }
 segmented("#segQta", v => qTipo = v);
 segmented("#segPrezzo", v => pTipo = v);
-$("#f").addEventListener("submit", async e => {
+$("#f").addEventListener("submit", e => {
   e.preventDefault();
   const nome = $("#nome").value.trim(); if(!nome){ $("#nome").focus(); return; }
-  const qta = qTipo === "altro" ? Number($("#altroQta").value) : Number(qTipo);
+  const qta = qTipo === "altro" ? Math.round(Number($("#altroQta").value)) : Number(qTipo);
   if(!qta || qta < 1){ setMsg("Scrivi quante puff in “Altro”.", true); $("#altroQta").focus(); return; }
-  const prezzo = pTipo === "altro" ? Number($("#altroPrezzo").value) : Number(pTipo);
-  if(pTipo === "altro" && !(prezzo >= 0 && $("#altroPrezzo").value !== "")){ setMsg("Scrivi il prezzo in “Altro”.", true); $("#altroPrezzo").focus(); return; }
-  $("#addBtn").disabled = true; busy = true;
-  try{
-    rows = await call("aggiungi", nome, qTipo, qta, pTipo, prezzo);
-    $("#nome").value = ""; $("#altroQta").value = ""; $("#altroPrezzo").value = "";
-    setMsg("Aggiunto: " + nome + " · " + qta + " puff · " + eur(qta * prezzo)); render();
-  }catch(err){ setMsg(errText(err), true); }
-  finally{ $("#addBtn").disabled = false; busy = false; }
+  const prezzo = pTipo === "altro" ? Number(String($("#altroPrezzo").value).replace(",", ".")) : Number(pTipo);
+  if(pTipo === "altro" && ($("#altroPrezzo").value === "" || !(prezzo >= 0))){ setMsg("Scrivi il prezzo in “Altro”.", true); $("#altroPrezzo").focus(); return; }
+  const tmp = { id: "tmp-" + Date.now(), nome, tipo: qTipo, qta, ptipo: pTipo, prezzo, t: Date.now() };
+  $("#nome").value = ""; $("#altroQta").value = ""; $("#altroPrezzo").value = "";
+  setMsg("Aggiunto: " + nome + " · " + qta + " puff · " + eur(qta * prezzo));
+  mutate(() => rows = rows.concat(tmp), "aggiungi", nome, qTipo, qta, pTipo, prezzo);
 });
-async function salva(id, patch){
-  busy = true;
+function salva(id, patch){
   const p = Object.assign({ nome:null, tipo:null, qta:null, ptipo:null, prezzo:null }, patch);
-  try{ rows = await call("modifica", id, p.nome, p.tipo, p.qta, p.ptipo, p.prezzo); setMsg(""); }
-  catch(err){ setMsg(errText(err), true); }
-  finally{ busy = false; render(); }
+  return mutate(() => {
+    rows = rows.map(r => r.id !== id ? r : Object.assign({}, r, patch));
+  }, "modifica", id, p.nome, p.tipo, p.qta, p.ptipo, p.prezzo);
 }
 
 // ---------- keep both phones in sync
 async function aggiorna(){
-  if(busy || document.hidden || !PIN) return;
-  if(editing()) return;
-  try{ const r = await call("lista"); if(!busy){ rows = r; render(); } $("#stato").textContent = "Lista condivisa"; }
-  catch(_){ $("#stato").textContent = "Offline: riprovo…"; }
+  if(pending || document.hidden || !PIN || editing()) return;
+  try{ const r = await call("lista"); if(!pending && !editing()){ fromServer(r); render(); } setStato(); }
+  catch(err){
+    if(String(err && err.message).includes("PIN_ERRATO")){ esci(); $("#pinMsg").textContent = "Il PIN è cambiato: inseriscilo di nuovo."; return; }
+    $("#stato").textContent = "Offline: riprovo…";
+  }
 }
 document.addEventListener("visibilitychange", () => { if(!document.hidden) aggiorna(); });
 $("#cerca").addEventListener("input", () => renderList());
-const editing = () => { const a = document.activeElement; return !!(a && a.closest && a.closest(".sale")); };
+const editing = () => { const a = document.activeElement; return !!(a && a.closest && a.closest(".sale") && a.tagName !== "BUTTON"); };
 
 // ---------- render
 function quando(t){
@@ -431,9 +465,9 @@ function render(){
   $("#totVend").textContent = rows.length;
   $("#tot").textContent = rows.reduce((s, r) => s + (Number(r.qta) || 0), 0);
   $("#totEur").textContent = eur(rows.reduce((s, r) => s + incasso(r), 0));
-  renderRecent();
-  renderReport();
-  if(!editing()) renderList();
+  if(tab === "home") renderRecent();
+  if(tab === "resoconti") renderReport();
+  if(tab === "vendite" && !editing()) renderList();
 }
 
 // ---------- reports (weeks start on Monday, local time; the sale date is set automatically when added)
@@ -445,6 +479,7 @@ const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); r
 const fmtD = (d, o) => d.toLocaleDateString("it-IT", o);
 function sum(list){ return { v: list.length, p: list.reduce((s, r) => s + (Number(r.qta) || 0), 0), e: list.reduce((s, r) => s + incasso(r), 0) }; }
 function td(text, cls){ const c = document.createElement("td"); c.textContent = text; if(cls) c.className = cls; return c; }
+const puff = n => n + " puff";
 function renderReport(){
   const thisWeek = weekStart(Date.now());
   const first = rows.length ? weekStart(Math.min(...rows.map(r => r.t || Date.now()))) : thisWeek;
@@ -457,25 +492,25 @@ function renderReport(){
 
   const inWeek = rows.filter(r => r.t >= ws.getTime() && r.t < we.getTime());
   const w = sum(inWeek);
-  $("#kVend").textContent = w.v; $("#kPuff").textContent = w.p; $("#kEur").textContent = eur(w.e);
+  $("#kPuff").textContent = puff(w.p); $("#kEur").textContent = eur(w.e);
 
   const days = [...Array(7)].map((_, i) => { const d = addDays(ws, i); const n = addDays(d, 1); return { d, s: sum(inWeek.filter(r => r.t >= d.getTime() && r.t < n.getTime())) }; });
   const today = dayStart(Date.now()).getTime();
   const tb = $("#tGiorni tbody"); tb.textContent = "";
   days.forEach(({ d, s }) => {
     const tr = document.createElement("tr");
-    if(d.getTime() === today) tr.className = "oggi"; else if(!s.v) tr.className = "zero";
+    if(d.getTime() === today) tr.className = "oggi"; else if(!s.p) tr.className = "zero";
     const name = fmtD(d, { weekday:"short", day:"numeric" });
-    tr.append(td(name.charAt(0).toUpperCase() + name.slice(1) + (d.getTime() === today ? " · oggi" : "")), td(s.v), td(s.p), td(eur(s.e), "eur"));
+    tr.append(td(name.charAt(0).toUpperCase() + name.slice(1) + (d.getTime() === today ? " · oggi" : "")), td(puff(s.p)), td(eur(s.e), "eur"));
     tb.appendChild(tr);
   });
   const tot = document.createElement("tr"); tot.className = "tot";
-  tot.append(td("Totale"), td(w.v), td(w.p), td(eur(w.e), "eur")); tb.appendChild(tot);
+  tot.append(td("Totale"), td(puff(w.p)), td(eur(w.e), "eur")); tb.appendChild(tot);
 
   const passed = wOff === 0 ? ((new Date().getDay() + 6) % 7) + 1 : 7;
   const best = days.reduce((a, x) => x.s.p > a.s.p ? x : a, days[0]);
   $("#wMedia").textContent = w.p
-    ? "Media: " + (Math.round(w.p / passed * 10) / 10).toLocaleString("it-IT") + " puff al giorno · giorno migliore: " + fmtD(best.d, { weekday:"long" }) + " (" + best.s.p + ")"
+    ? "Media: " + (Math.round(w.p / passed * 10) / 10).toLocaleString("it-IT") + " puff al giorno · giorno migliore: " + fmtD(best.d, { weekday:"long" }) + " (" + puff(best.s.p) + ")"
     : "Nessuna vendita in questa settimana.";
 
   // all weeks, newest first
@@ -486,7 +521,7 @@ function renderReport(){
   [...map.keys()].sort((a, b) => b - a).forEach(k => {
     const s = sum(map.get(k)), d = new Date(k);
     const tr = document.createElement("tr"); tr.className = "click" + (k === ws.getTime() ? " oggi" : "");
-    tr.append(td(fmtD(d, { day:"numeric", month:"short" }) + " – " + fmtD(addDays(d, 6), { day:"numeric", month:"short" })), td(s.v), td(s.p), td(eur(s.e), "eur"));
+    tr.append(td(fmtD(d, { day:"numeric", month:"short" }) + " – " + fmtD(addDays(d, 6), { day:"numeric", month:"short" })), td(puff(s.p)), td(eur(s.e), "eur"));
     tr.addEventListener("click", () => { wOff = Math.round((k - thisWeek.getTime()) / (7 * DAY)); renderReport(); window.scrollTo(0, 0); });
     st.appendChild(tr);
   });
@@ -519,49 +554,57 @@ function renderList(){
     list.appendChild(e); return;
   }
   shown.forEach(([r, i]) => {
+    const tmp = isTmp(r);
     const card = document.createElement("div"); card.className = "sale";
     // top: number, name, € total, delete
     const top = document.createElement("div"); top.className = "top";
     const n = document.createElement("span"); n.className = "n"; n.textContent = (i+1) + ".";
-    const nm = document.createElement("input"); nm.type = "text"; nm.value = r.nome; nm.maxLength = 60; nm.setAttribute("aria-label", "Nome");
-    nm.addEventListener("change", () => { if(nm.value.trim()) salva(r.id, { nome: nm.value.trim() }); });
+    const nm = document.createElement("input"); nm.type = "text"; nm.value = r.nome; nm.maxLength = 60; nm.setAttribute("aria-label", "Nome"); nm.disabled = tmp;
+    nm.addEventListener("keydown", ev => { if(ev.key === "Enter") nm.blur(); });
+    nm.addEventListener("change", () => { const v = nm.value.trim(); if(v && v !== r.nome) salva(r.id, { nome: v }); else nm.value = r.nome; });
     const e = document.createElement("span"); e.className = "eur"; e.textContent = r.ptipo ? eur(incasso(r)) : "—";
-    const del = document.createElement("button"); del.className = "del"; del.type = "button"; del.textContent = "×";
+    const del = document.createElement("button"); del.className = "del"; del.type = "button"; del.textContent = "×"; del.disabled = tmp;
     del.setAttribute("aria-label", "Elimina " + r.nome);
-    let armed = false;
-    del.addEventListener("click", async () => {
-      if(!armed){ armed = true; del.textContent = "?"; setMsg("Premi di nuovo ? per eliminare " + r.nome + "."); setTimeout(() => { armed = false; del.textContent = "×"; }, 2500); return; }
-      busy = true;
-      try{ rows = await call("elimina", r.id); setMsg("Eliminato: " + r.nome); }catch(err){ setMsg(errText(err), true); }
-      finally{ busy = false; render(); }
+    if(armedId === r.id) del.textContent = "?";
+    del.addEventListener("click", () => {
+      if(armedId !== r.id){
+        armedId = r.id; del.textContent = "?"; setMsg("Premi di nuovo ? per eliminare " + r.nome + ".");
+        clearTimeout(armTimer); armTimer = setTimeout(() => { armedId = null; renderList(); setMsg(""); }, 3000); return;
+      }
+      armedId = null; clearTimeout(armTimer); setMsg("Eliminato: " + r.nome);
+      mutate(() => rows = rows.filter(x => x.id !== r.id), "elimina", r.id);
     });
     top.append(n, nm, e, del);
+    // live € total on this card while editing (the list itself re-renders when you leave the field)
+    const syncEur = () => { const cur = rows.find(x => x.id === r.id); if(cur) e.textContent = cur.ptipo ? eur(incasso(cur)) : "—"; };
     // bottom: quantity + price pickers
     const bot = document.createElement("div"); bot.className = "bot";
     const pq = document.createElement("div"); pq.className = "pick";
-    const sq = document.createElement("select"); sq.setAttribute("aria-label", "Quante puff");
+    const sq = document.createElement("select"); sq.setAttribute("aria-label", "Quante puff"); sq.disabled = tmp;
     opt(sq, [["1","1 puff"],["2","2 puff"],["altro","Altro"]], r.tipo);
     const nq = document.createElement("input"); nq.type = "number"; nq.min = "1"; nq.inputMode = "numeric"; nq.setAttribute("aria-label", "Numero puff");
-    nq.value = r.tipo === "altro" ? r.qta : ""; nq.hidden = r.tipo !== "altro";
+    nq.value = r.tipo === "altro" ? r.qta : ""; nq.hidden = r.tipo !== "altro"; nq.disabled = tmp;
     sq.addEventListener("change", () => {
-      if(sq.value === "altro"){ nq.hidden = false; nq.value = nq.value || 3; nq.focus(); salva(r.id, { tipo:"altro", qta:Number(nq.value) }); }
-      else salva(r.id, { tipo: sq.value, qta: Number(sq.value) });
+      if(sq.value === "altro"){ nq.hidden = false; nq.value = nq.value || 3; nq.focus(); salva(r.id, { tipo:"altro", qta: Math.max(1, Math.round(Number(nq.value)) || 1) }); }
+      else { nq.hidden = true; salva(r.id, { tipo: sq.value, qta: Number(sq.value) }); }
+      syncEur();
     });
-    nq.addEventListener("change", () => salva(r.id, { tipo:"altro", qta: Math.max(1, Number(nq.value) || 1) }));
+    nq.addEventListener("change", () => { salva(r.id, { tipo:"altro", qta: Math.max(1, Math.round(Number(nq.value)) || 1) }); syncEur(); });
     pq.append(sq, nq);
     const pp = document.createElement("div"); pp.className = "pick";
-    const sp = document.createElement("select"); sp.setAttribute("aria-label", "Prezzo a puff");
+    const sp = document.createElement("select"); sp.setAttribute("aria-label", "Prezzo a puff"); sp.disabled = tmp;
     opt(sp, [["","Prezzo?"],["10","10 € a puff"],["15","15 € a puff"],["altro","Altro €"]], r.ptipo || "");
-    const np = document.createElement("input"); np.type = "number"; np.min = "0"; np.step = "0.5"; np.inputMode = "decimal"; np.setAttribute("aria-label", "Prezzo in euro");
-    np.value = r.ptipo === "altro" ? r.prezzo : ""; np.hidden = r.ptipo !== "altro";
+    const np = document.createElement("input"); np.type = "number"; np.min = "0"; np.step = "any"; np.inputMode = "decimal"; np.setAttribute("aria-label", "Prezzo in euro");
+    np.value = r.ptipo === "altro" ? r.prezzo : ""; np.hidden = r.ptipo !== "altro"; np.disabled = tmp;
     sp.addEventListener("change", () => {
-      if(sp.value === "altro"){ np.hidden = false; np.focus(); if(np.value !== "") salva(r.id, { ptipo:"altro", prezzo:Number(np.value) }); }
-      else salva(r.id, { ptipo: sp.value, prezzo: Number(sp.value) || 0 });
+      if(sp.value === "altro"){ np.hidden = false; np.focus(); if(np.value !== "") salva(r.id, { ptipo:"altro", prezzo: Math.max(0, Number(np.value) || 0) }); }
+      else { np.hidden = true; salva(r.id, { ptipo: sp.value, prezzo: Number(sp.value) || 0 }); }
+      syncEur();
     });
-    np.addEventListener("change", () => salva(r.id, { ptipo:"altro", prezzo: Math.max(0, Number(np.value) || 0) }));
+    np.addEventListener("change", () => { if(np.value === "") return; salva(r.id, { ptipo:"altro", prezzo: Math.max(0, Number(np.value) || 0) }); syncEur(); });
     pp.append(sp, np);
     bot.append(pq, pp);
-    const w = document.createElement("span"); w.className = "when"; w.textContent = quando(r.t);
+    const w = document.createElement("span"); w.className = "when"; w.textContent = tmp ? "Salvataggio…" : quando(r.t);
     card.append(top, bot, w); list.appendChild(card);
   });
 }
@@ -571,7 +614,7 @@ document.addEventListener("focusout", () => setTimeout(() => { if(!editing()) re
 function start(){
   if(get("puff_face")){ show("unlock"); return; }
   const saved = get("puff_pin");
-  if(saved){ PIN = saved; apri().catch(() => { put("puff_pin", null); PIN = ""; show("lock"); }); return; }
+  if(saved){ PIN = saved; apriSubito(); return; }
   show("lock");
 }
 start();
