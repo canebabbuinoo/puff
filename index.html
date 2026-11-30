@@ -14,59 +14,76 @@
 <style>
 :root{
   --bg:#f5f4f8; --surface:#ffffff; --fg:#1c1a24; --muted:#6c6878; --line:#e3e0ea;
-  --accent:#6a3fd1; --danger:#c23b4a;
+  --accent:#6a3fd1; --accent-soft:#ece5fb; --danger:#c23b4a; --money:#1f8a5b;
   --display:"Space Grotesk",ui-sans-serif,system-ui,sans-serif;
   --body:"Inter",ui-sans-serif,system-ui,-apple-system,sans-serif;
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){:root{
   --bg:#141219; --surface:#1d1a25; --fg:#ece9f3; --muted:#9a95a8; --line:#2e2a39;
-  --accent:#a888f5; --danger:#ef7480; color-scheme:dark}}
+  --accent:#a888f5; --accent-soft:#2c2342; --danger:#ef7480; --money:#5fd39c; color-scheme:dark}}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
-  padding-top:env(safe-area-inset-top,0px);padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
 .wrap{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
-header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:16px 8px;
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:16px 10px;
   display:flex;align-items:flex-end;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line)}
 h1{font-family:var(--display);font-size:1.6rem;margin:0;letter-spacing:-.01em}
+h2{font-family:var(--display);font-size:1.05rem;margin:0}
 .sub{color:var(--muted);font-size:.85rem;margin:2px 0 0}
-.tot{text-align:right}
-.tot b{display:block;font-family:var(--display);font-size:2rem;line-height:1;color:var(--accent);font-variant-numeric:tabular-nums}
-.tot span{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.tots{display:flex;gap:16px;text-align:right}
+.tot b{display:block;font-family:var(--display);font-size:1.6rem;line-height:1;color:var(--accent);font-variant-numeric:tabular-nums}
+.tot.eur b{color:var(--money)}
+.tot span{font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
 form,.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:12px}
 .l{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
 input,select,button{font:inherit;color:inherit}
-input[type=text],input[type=number],input[type=password],select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px;min-width:0;font-size:16px}
+input[type=text],input[type=number],input[type=password],input[type=search],select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px;min-width:0;font-size:16px}
 input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .seg button{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:11px 4px;font-weight:600;cursor:pointer}
 .seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
 .add{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:13px;font-weight:600;cursor:pointer}
 .add:disabled{opacity:.5;cursor:default}
-.ghost{background:none;border:1px solid var(--line);border-radius:10px;padding:11px;font-weight:600;cursor:pointer}
 .note{font-size:.85rem;color:var(--muted);min-height:1.2em;margin:0}
 .note.err{color:var(--danger)}
-.tbl{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.row{display:grid;grid-template-columns:2rem minmax(0,1fr) 7.5rem 2.2rem;gap:8px;align-items:center;padding:8px 10px;border-top:1px solid var(--line)}
-.row:first-child{border-top:0}
-.row.h{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600;background:var(--bg)}
-.n{color:var(--muted);font-variant-numeric:tabular-nums;font-size:.85rem}
-.row input[type=text]{padding:8px 10px;background:transparent;border-color:transparent}
-.row input[type=text]:hover{border-color:var(--line)}
-.q{display:flex;gap:4px;min-width:0}
-.q select{padding:8px 6px}
-.q input{padding:8px 6px;width:3.2rem;flex:none;text-align:center}
-.del{border:0;background:transparent;color:var(--muted);font-size:1.2rem;cursor:pointer;border-radius:8px;height:2.2rem}
-.del:hover{color:var(--danger);background:var(--bg)}
 .empty{padding:28px 16px;text-align:center;color:var(--muted)}
 .gate{max-width:340px;margin:16vh auto 0}
 .face{display:flex;align-items:center;justify-content:center;gap:10px}
 .face svg{width:22px;height:22px}
 .out{background:none;border:0;color:var(--muted);font-size:.8rem;text-decoration:underline;cursor:pointer;align-self:center;padding:8px}
 .foot{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px}
+.linkbtn{background:none;border:0;color:var(--accent);font-weight:600;cursor:pointer;padding:4px 0}
+/* recent sales on Home */
+.recent{display:flex;flex-direction:column}
+.recent .it{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.recent .it:first-child{border-top:0}
+.recent .nm{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.recent .meta{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.rowhead{display:flex;justify-content:space-between;align-items:center}
+/* sales list */
+.list{display:flex;flex-direction:column;gap:10px}
+.sale{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.sale .top{display:grid;grid-template-columns:1.8rem minmax(0,1fr) auto 2.2rem;gap:8px;align-items:center}
+.sale .n{color:var(--muted);font-variant-numeric:tabular-nums;font-size:.85rem}
+.sale .top input{padding:8px 10px;font-weight:600}
+.sale .eur{color:var(--money);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sale .bot{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sale .pick{display:flex;gap:4px;min-width:0}
+.sale select{padding:8px 6px}
+.sale .pick input{padding:8px 6px;width:3.6rem;flex:none;text-align:center}
+.sale .when{font-size:.75rem;color:var(--muted)}
+.del{border:0;background:transparent;color:var(--muted);font-size:1.2rem;cursor:pointer;border-radius:8px;height:2.2rem}
+.del:hover{color:var(--danger);background:var(--bg)}
+/* bottom tab bar */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);
+  display:grid;grid-template-columns:1fr 1fr;padding:6px max(16px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+nav.tabs button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px;color:var(--muted);font-size:.75rem;font-weight:600;cursor:pointer;border-radius:10px}
+nav.tabs button svg{width:24px;height:24px}
+nav.tabs button[aria-current="page"]{color:var(--accent)}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -95,45 +112,81 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 
 <div class="wrap" id="app" hidden>
   <header>
-    <div><h1>Puff vendute</h1><p class="sub" id="stato">Lista condivisa</p></div>
-    <div class="tot"><b id="tot">0</b><span>puff totali</span></div>
+    <div><h1 id="titolo">Home</h1><p class="sub" id="stato">Lista condivisa</p></div>
+    <div class="tots">
+      <div class="tot"><b id="tot">0</b><span>puff</span></div>
+      <div class="tot eur"><b id="totEur">0 €</b><span>incasso</span></div>
+    </div>
   </header>
 
-  <div class="card" id="offerFace" hidden>
-    <span class="l">Face ID</span>
-    <p class="sub" style="margin:0">Vuoi entrare con Face ID le prossime volte, senza PIN?</p>
-    <button class="add face" id="enableFace" type="button">Attiva Face ID</button>
-    <button class="out" id="noFace" type="button">Non ora</button>
-  </div>
-
-  <form id="f" autocomplete="off">
-    <label class="l" for="nome">Nome</label>
-    <input type="text" id="nome" placeholder="Es. Marco" maxlength="60" required>
-    <span class="l">Quantità</span>
-    <div class="seg" id="seg">
-      <button type="button" data-v="1" aria-pressed="true">1 puff</button>
-      <button type="button" data-v="2" aria-pressed="false">2 puff</button>
-      <button type="button" data-v="altro" aria-pressed="false">Altro</button>
+  <!-- HOME: add a sale -->
+  <section id="home" class="wrap">
+    <div class="card" id="offerFace" hidden>
+      <span class="l">Face ID</span>
+      <p class="sub" style="margin:0">Vuoi entrare con Face ID le prossime volte, senza PIN?</p>
+      <button class="add face" id="enableFace" type="button">Attiva Face ID</button>
+      <button class="out" id="noFace" type="button">Non ora</button>
     </div>
-    <input type="number" id="altro" min="1" max="999" inputmode="numeric" placeholder="Quante puff?" hidden>
-    <button class="add" id="addBtn" type="submit">Aggiungi</button>
-    <p class="note" id="msg"></p>
-  </form>
 
-  <div class="tbl" id="tbl">
-    <div class="row h"><span>#</span><span>Nome</span><span>Puff</span><span></span></div>
-    <div class="empty">Caricamento…</div>
-  </div>
-  <div class="foot">
-    <button class="out" id="blocca" type="button">Blocca</button>
-    <button class="out" id="esci" type="button">Esci da questo telefono</button>
-  </div>
+    <form id="f" autocomplete="off">
+      <h2>Nuova vendita</h2>
+      <label class="l" for="nome">Nome</label>
+      <input type="text" id="nome" placeholder="Es. Marco" maxlength="60" required>
+
+      <span class="l">Quante puff</span>
+      <div class="seg" id="segQta" data-for="altroQta">
+        <button type="button" data-v="1" aria-pressed="true">1 puff</button>
+        <button type="button" data-v="2" aria-pressed="false">2 puff</button>
+        <button type="button" data-v="altro" aria-pressed="false">Altro</button>
+      </div>
+      <input type="number" id="altroQta" min="1" max="999" inputmode="numeric" placeholder="Quante puff?" hidden>
+
+      <span class="l">Prezzo a puff</span>
+      <div class="seg" id="segPrezzo" data-for="altroPrezzo">
+        <button type="button" data-v="10" aria-pressed="true">10 €</button>
+        <button type="button" data-v="15" aria-pressed="false">15 €</button>
+        <button type="button" data-v="altro" aria-pressed="false">Altro</button>
+      </div>
+      <input type="number" id="altroPrezzo" min="0" max="9999" step="0.5" inputmode="decimal" placeholder="Prezzo in € per puff" hidden>
+
+      <button class="add" id="addBtn" type="submit">Aggiungi vendita</button>
+      <p class="note" id="msg"></p>
+    </form>
+
+    <div class="card">
+      <div class="rowhead"><h2>Ultime vendite</h2><button class="linkbtn" type="button" data-go="vendite">Vedi tutte</button></div>
+      <div class="recent" id="recent"><div class="empty">Caricamento…</div></div>
+    </div>
+
+    <div class="foot">
+      <button class="out" id="blocca" type="button">Blocca</button>
+      <button class="out" id="esci" type="button">Esci da questo telefono</button>
+    </div>
+  </section>
+
+  <!-- VENDITE: everyone sold to, editable -->
+  <section id="vendite" class="wrap" hidden>
+    <input type="search" id="cerca" placeholder="Cerca un nome…" autocomplete="off">
+    <p class="note" id="msg2"></p>
+    <div class="list" id="list"></div>
+  </section>
 </div>
+
+<nav class="tabs" id="tabs" hidden>
+  <button type="button" data-go="home" aria-current="page">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>
+    Home
+  </button>
+  <button type="button" data-go="vendite">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>
+    Vendite
+  </button>
+</nav>
 
 <script>
 const API = "https://script.google.com/macros/s/AKfycbx8LtHjdKGDJTHA04nh5Z0QjFAmXmqegVQMd2lYgtaRV8hPWHgsJYnSJn5qdlgvN7JMgg/exec";
 const $ = s => document.querySelector(s);
-let PIN = "", rows = [], tipo = "1", busy = false, poll = null;
+let PIN = "", rows = [], qTipo = "1", pTipo = "10", busy = false, poll = null, tab = "home";
 
 // ---------- storage + encoding helpers
 function get(k){ try{ return localStorage.getItem(k); }catch(_){ return null; } }
@@ -141,7 +194,9 @@ function put(k,v){ try{ v==null ? localStorage.removeItem(k) : localStorage.setI
 const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
 const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const rnd = n => crypto.getRandomValues(new Uint8Array(n));
-function show(id){ ["unlock","lock","app"].forEach(x => $("#"+x).hidden = x!==id); }
+function show(id){ ["unlock","lock","app"].forEach(x => $("#"+x).hidden = x!==id); $("#tabs").hidden = id!=="app"; }
+const eur = n => (Math.round(n*100)/100).toLocaleString("it-IT", { maximumFractionDigits: 2 }) + " €";
+const incasso = r => (Number(r.qta)||0) * (Number(r.prezzo)||0);
 
 // ---------- API (Google Apps Script)
 async function call(op, ...args){
@@ -208,7 +263,7 @@ async function unlockFace(){
     await apri();
   }catch(err){
     const m = String(err && (err.name || err.message));
-    if(m.includes("PIN_ERRATO")){ put("puff_face", null); $("#pinMsg").textContent = "Il PIN è cambiato: inseriscilo di nuovo."; show("lock"); }
+    if(String(err && err.message).includes("PIN_ERRATO")){ put("puff_face", null); $("#pinMsg").textContent = "Il PIN è cambiato: inseriscilo di nuovo."; show("lock"); }
     else if(m === "NotAllowedError" || m === "AbortError") $("#unlockMsg").textContent = "Face ID annullato. Premi di nuovo per riprovare.";
     else if(m === "TypeError" || m.includes("Failed") || m.includes("Load")){ $("#unlockMsg").textContent = "Connessione persa, riprova."; $("#unlockMsg").className = "note err"; }
     else { $("#unlockMsg").textContent = "Face ID non ha funzionato: usa il PIN."; $("#unlockMsg").className = "note err"; }
@@ -224,10 +279,21 @@ $("#enableFace").addEventListener("click", async () => {
 });
 $("#noFace").addEventListener("click", () => { $("#offerFace").hidden = true; put("puff_noface", "1"); });
 
+// ---------- tabs (Home | Vendite)
+function vai(t){
+  tab = t === "vendite" ? "vendite" : "home";
+  $("#home").hidden = tab !== "home"; $("#vendite").hidden = tab !== "vendite";
+  $("#titolo").textContent = tab === "home" ? "Home" : "Vendite";
+  document.querySelectorAll("#tabs button").forEach(b => b.dataset.go === tab ? b.setAttribute("aria-current","page") : b.removeAttribute("aria-current"));
+  if(location.hash !== "#" + tab) history.replaceState(null, "", "#" + tab);
+  window.scrollTo(0, 0); render();
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-go]"); if(b) vai(b.dataset.go); });
+
 // ---------- open the list
 async function apri(){
   rows = await call("lista");
-  show("app"); render();
+  show("app"); vai(location.hash === "#vendite" ? "vendite" : "home");
   if(!get("puff_face") && !get("puff_noface") && await faceOK()) $("#offerFace").hidden = false;
   clearInterval(poll); poll = setInterval(aggiorna, 8000);
 }
@@ -240,33 +306,41 @@ $("#lock").addEventListener("submit", async e => {
   }catch(err){ $("#pinMsg").textContent = errText(err); $("#pinMsg").className = "note err"; }
   finally{ $("#pinBtn").disabled = false; }
 });
-$("#blocca").addEventListener("click", () => { PIN = ""; rows = []; clearInterval(poll); start(); });
+$("#blocca").addEventListener("click", () => { PIN = ""; rows = []; clearInterval(poll); put("puff_pin", null); start(); });
 $("#esci").addEventListener("click", () => { ["puff_face","puff_pin","puff_noface"].forEach(k => put(k, null)); location.reload(); });
 
-// ---------- add form
-function setMsg(t, err){ const m = $("#msg"); m.textContent = t || ""; m.className = "note" + (err ? " err" : ""); }
-$("#seg").addEventListener("click", e => {
-  const b = e.target.closest("button"); if(!b) return;
-  tipo = b.dataset.v;
-  document.querySelectorAll("#seg button").forEach(x => x.setAttribute("aria-pressed", x===b ? "true" : "false"));
-  $("#altro").hidden = tipo !== "altro";
-  if(tipo === "altro") $("#altro").focus();
-});
+// ---------- add form (Home)
+function setMsg(t, err){ for(const id of ["#msg","#msg2"]){ const m = $(id); m.textContent = t || ""; m.className = "note" + (err ? " err" : ""); } }
+function segmented(segId, onPick){
+  $(segId).addEventListener("click", e => {
+    const b = e.target.closest("button"); if(!b) return;
+    $(segId).querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x===b ? "true" : "false"));
+    const extra = $("#" + $(segId).dataset.for);
+    extra.hidden = b.dataset.v !== "altro"; if(!extra.hidden) extra.focus();
+    onPick(b.dataset.v);
+  });
+}
+segmented("#segQta", v => qTipo = v);
+segmented("#segPrezzo", v => pTipo = v);
 $("#f").addEventListener("submit", async e => {
   e.preventDefault();
   const nome = $("#nome").value.trim(); if(!nome){ $("#nome").focus(); return; }
-  const qta = tipo === "altro" ? Number($("#altro").value) : Number(tipo);
-  if(!qta || qta < 1){ setMsg("Scrivi quante puff in “Altro”.", true); $("#altro").focus(); return; }
+  const qta = qTipo === "altro" ? Number($("#altroQta").value) : Number(qTipo);
+  if(!qta || qta < 1){ setMsg("Scrivi quante puff in “Altro”.", true); $("#altroQta").focus(); return; }
+  const prezzo = pTipo === "altro" ? Number($("#altroPrezzo").value) : Number(pTipo);
+  if(pTipo === "altro" && !(prezzo >= 0 && $("#altroPrezzo").value !== "")){ setMsg("Scrivi il prezzo in “Altro”.", true); $("#altroPrezzo").focus(); return; }
   $("#addBtn").disabled = true; busy = true;
   try{
-    rows = await call("aggiungi", nome, tipo, qta);
-    $("#nome").value = ""; $("#altro").value = ""; setMsg("Aggiunto: " + nome + " · " + qta + " puff"); render();
+    rows = await call("aggiungi", nome, qTipo, qta, pTipo, prezzo);
+    $("#nome").value = ""; $("#altroQta").value = ""; $("#altroPrezzo").value = "";
+    setMsg("Aggiunto: " + nome + " · " + qta + " puff · " + eur(qta * prezzo)); render();
   }catch(err){ setMsg(errText(err), true); }
   finally{ $("#addBtn").disabled = false; busy = false; }
 });
-async function salva(id, nome, t, q){
+async function salva(id, patch){
   busy = true;
-  try{ rows = await call("modifica", id, nome, t, q); setMsg(""); }
+  const p = Object.assign({ nome:null, tipo:null, qta:null, ptipo:null, prezzo:null }, patch);
+  try{ rows = await call("modifica", id, p.nome, p.tipo, p.qta, p.ptipo, p.prezzo); setMsg(""); }
   catch(err){ setMsg(errText(err), true); }
   finally{ busy = false; render(); }
 }
@@ -274,52 +348,99 @@ async function salva(id, nome, t, q){
 // ---------- keep both phones in sync
 async function aggiorna(){
   if(busy || document.hidden || !PIN) return;
-  const a = document.activeElement; if(a && a.closest && a.closest(".row")) return;
+  if(editing()) return;
   try{ const r = await call("lista"); if(!busy){ rows = r; render(); } $("#stato").textContent = "Lista condivisa"; }
   catch(_){ $("#stato").textContent = "Offline: riprovo…"; }
 }
 document.addEventListener("visibilitychange", () => { if(!document.hidden) aggiorna(); });
+$("#cerca").addEventListener("input", () => renderList());
+const editing = () => { const a = document.activeElement; return !!(a && a.closest && a.closest(".sale")); };
 
+// ---------- render
+function quando(t){
+  if(!t) return "";
+  const d = new Date(t);
+  return d.toLocaleDateString("it-IT", { day:"numeric", month:"short" }) + " · " + d.toLocaleTimeString("it-IT", { hour:"2-digit", minute:"2-digit" });
+}
 function render(){
-  const a = document.activeElement; if(a && a.closest && a.closest(".row")) return;
-  const tbl = $("#tbl");
-  tbl.querySelectorAll(".row:not(.h),.empty").forEach(n => n.remove());
   $("#tot").textContent = rows.reduce((s, r) => s + (Number(r.qta) || 0), 0);
-  if(!rows.length){
+  $("#totEur").textContent = eur(rows.reduce((s, r) => s + incasso(r), 0));
+  renderRecent();
+  if(!editing()) renderList();
+}
+function renderRecent(){
+  const box = $("#recent"); box.textContent = "";
+  const last = rows.slice(-3).reverse();
+  if(!last.length){ const e = document.createElement("div"); e.className = "empty"; e.textContent = "Nessuna vendita ancora."; box.appendChild(e); return; }
+  last.forEach(r => {
+    const it = document.createElement("div"); it.className = "it";
+    const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = r.nome;
+    const meta = document.createElement("span"); meta.className = "meta";
+    meta.textContent = r.qta + " puff" + (r.ptipo ? " · " + eur(incasso(r)) : "");
+    it.append(nm, meta); box.appendChild(it);
+  });
+}
+function opt(sel, list, val){
+  list.forEach(([v,t]) => { const o = document.createElement("option"); o.value = v; o.textContent = t; sel.appendChild(o); });
+  sel.value = val;
+}
+function renderList(){
+  const list = $("#list"); list.textContent = "";
+  const q = $("#cerca").value.trim().toLowerCase();
+  const shown = rows.map((r, i) => [r, i]).filter(([r]) => !q || r.nome.toLowerCase().includes(q)).reverse();
+  if(!shown.length){
     const e = document.createElement("div"); e.className = "empty";
-    e.textContent = "Nessuna vendita ancora. Scrivi un nome sopra e premi Aggiungi.";
-    tbl.appendChild(e); return;
+    e.textContent = rows.length ? "Nessun nome trovato." : "Nessuna vendita ancora. Aggiungila dalla Home.";
+    list.appendChild(e); return;
   }
-  rows.forEach((r, i) => {
-    const row = document.createElement("div"); row.className = "row";
+  shown.forEach(([r, i]) => {
+    const card = document.createElement("div"); card.className = "sale";
+    // top: number, name, € total, delete
+    const top = document.createElement("div"); top.className = "top";
     const n = document.createElement("span"); n.className = "n"; n.textContent = (i+1) + ".";
-    const nm = document.createElement("input"); nm.type = "text"; nm.value = r.nome; nm.maxLength = 60;
-    nm.addEventListener("change", () => { if(nm.value.trim()) salva(r.id, nm.value.trim(), null, null); });
-    const q = document.createElement("div"); q.className = "q";
-    const sel = document.createElement("select");
-    [["1","1 puff"],["2","2 puff"],["altro","Altro"]].forEach(([v,t]) => { const o = document.createElement("option"); o.value = v; o.textContent = t; sel.appendChild(o); });
-    sel.value = r.tipo;
-    const num = document.createElement("input"); num.type = "number"; num.min = "1"; num.inputMode = "numeric";
-    num.value = r.tipo === "altro" ? r.qta : ""; num.hidden = r.tipo !== "altro";
-    sel.addEventListener("change", () => {
-      if(sel.value === "altro"){ num.hidden = false; num.value = num.value || 3; num.focus(); salva(r.id, null, "altro", Number(num.value)); }
-      else salva(r.id, null, sel.value, Number(sel.value));
-    });
-    num.addEventListener("change", () => salva(r.id, null, "altro", Math.max(1, Number(num.value) || 1)));
-    q.append(sel, num);
+    const nm = document.createElement("input"); nm.type = "text"; nm.value = r.nome; nm.maxLength = 60; nm.setAttribute("aria-label", "Nome");
+    nm.addEventListener("change", () => { if(nm.value.trim()) salva(r.id, { nome: nm.value.trim() }); });
+    const e = document.createElement("span"); e.className = "eur"; e.textContent = r.ptipo ? eur(incasso(r)) : "—";
     const del = document.createElement("button"); del.className = "del"; del.type = "button"; del.textContent = "×";
     del.setAttribute("aria-label", "Elimina " + r.nome);
     let armed = false;
     del.addEventListener("click", async () => {
-      if(!armed){ armed = true; del.textContent = "?"; setTimeout(() => { armed = false; del.textContent = "×"; }, 2500); return; }
+      if(!armed){ armed = true; del.textContent = "?"; setMsg("Premi di nuovo ? per eliminare " + r.nome + "."); setTimeout(() => { armed = false; del.textContent = "×"; }, 2500); return; }
       busy = true;
-      try{ rows = await call("elimina", r.id); }catch(err){ setMsg(errText(err), true); }
+      try{ rows = await call("elimina", r.id); setMsg("Eliminato: " + r.nome); }catch(err){ setMsg(errText(err), true); }
       finally{ busy = false; render(); }
     });
-    row.append(n, nm, q, del); tbl.appendChild(row);
+    top.append(n, nm, e, del);
+    // bottom: quantity + price pickers
+    const bot = document.createElement("div"); bot.className = "bot";
+    const pq = document.createElement("div"); pq.className = "pick";
+    const sq = document.createElement("select"); sq.setAttribute("aria-label", "Quante puff");
+    opt(sq, [["1","1 puff"],["2","2 puff"],["altro","Altro"]], r.tipo);
+    const nq = document.createElement("input"); nq.type = "number"; nq.min = "1"; nq.inputMode = "numeric"; nq.setAttribute("aria-label", "Numero puff");
+    nq.value = r.tipo === "altro" ? r.qta : ""; nq.hidden = r.tipo !== "altro";
+    sq.addEventListener("change", () => {
+      if(sq.value === "altro"){ nq.hidden = false; nq.value = nq.value || 3; nq.focus(); salva(r.id, { tipo:"altro", qta:Number(nq.value) }); }
+      else salva(r.id, { tipo: sq.value, qta: Number(sq.value) });
+    });
+    nq.addEventListener("change", () => salva(r.id, { tipo:"altro", qta: Math.max(1, Number(nq.value) || 1) }));
+    pq.append(sq, nq);
+    const pp = document.createElement("div"); pp.className = "pick";
+    const sp = document.createElement("select"); sp.setAttribute("aria-label", "Prezzo a puff");
+    opt(sp, [["","Prezzo?"],["10","10 € a puff"],["15","15 € a puff"],["altro","Altro €"]], r.ptipo || "");
+    const np = document.createElement("input"); np.type = "number"; np.min = "0"; np.step = "0.5"; np.inputMode = "decimal"; np.setAttribute("aria-label", "Prezzo in euro");
+    np.value = r.ptipo === "altro" ? r.prezzo : ""; np.hidden = r.ptipo !== "altro";
+    sp.addEventListener("change", () => {
+      if(sp.value === "altro"){ np.hidden = false; np.focus(); if(np.value !== "") salva(r.id, { ptipo:"altro", prezzo:Number(np.value) }); }
+      else salva(r.id, { ptipo: sp.value, prezzo: Number(sp.value) || 0 });
+    });
+    np.addEventListener("change", () => salva(r.id, { ptipo:"altro", prezzo: Math.max(0, Number(np.value) || 0) }));
+    pp.append(sp, np);
+    bot.append(pq, pp);
+    const w = document.createElement("span"); w.className = "when"; w.textContent = quando(r.t);
+    card.append(top, bot, w); list.appendChild(card);
   });
 }
-document.addEventListener("focusout", () => setTimeout(() => { const a = document.activeElement; if(!(a && a.closest && a.closest(".row"))) render(); }, 0));
+document.addEventListener("focusout", () => setTimeout(() => { if(!editing()) render(); }, 0));
 
 // ---------- start
 function start(){
