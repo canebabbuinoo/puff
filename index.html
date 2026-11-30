@@ -9,6 +9,15 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="apple-touch-icon" href="icon.png">
 <title>Puff Vendute</title>
+<script>
+// Purple Claude-style theme, only on the device that opened the site with ?tema=viola (the MacBook Dock app)
+try{ var q = new URLSearchParams(location.search).get("tema");
+  if(q === "viola") localStorage.setItem("puff_tema", "viola");
+  if(q === "normale") localStorage.removeItem("puff_tema");
+  if(localStorage.getItem("puff_tema") === "viola") document.documentElement.classList.add("viola");
+}catch(e){}
+</script>
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://script.google.com">
@@ -159,6 +168,29 @@ table.rep tr.click{cursor:pointer}
   .sale .top input{background:transparent;border-color:transparent}
   .sale .top input:hover,.sale .top input:focus{border-color:var(--line);background:var(--surface)}
 }
+/* ---------- Tema viola (MacBook only): same gradient as Claude Code */
+html.viola{
+  --bg:rgba(18,6,38,.42); --surface:rgba(42,15,94,.50); --fg:#f3edff; --muted:#bba9de; --line:rgba(255,255,255,.11);
+  --accent:#9b6bff; --accent-soft:rgba(155,107,255,.24); --danger:#ff5fa2; --money:#7fe3b4;
+  color-scheme:dark; background:#3c0b68;
+}
+html.viola body{
+  background:
+    radial-gradient(60% 45% at 12% 8%, rgba(155,107,255,.30), transparent 70%),
+    radial-gradient(55% 50% at 92% 85%, rgba(209,110,224,.22), transparent 70%),
+    linear-gradient(160deg,#31146d 0%,#3c0b68 28%,#4a0864 55%,#560f60 80%,#4e0c59 100%);
+  background-attachment:fixed;
+}
+html.viola body::before{background:transparent}
+html.viola header{background:rgba(52,14,96,.35);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom-color:rgba(255,255,255,.12)}
+html.viola form,html.viola .card,html.viola .sale,html.viola .list,html.viola .tbl,html.viola nav.tabs{
+  -webkit-backdrop-filter:blur(20px) saturate(140%);backdrop-filter:blur(20px) saturate(140%)}
+html.viola nav.tabs{background:rgba(30,10,66,.55)}
+html.viola .seg button[aria-pressed="true"],html.viola .add{background:linear-gradient(135deg,#9b6bff,#c86ee0);border-color:transparent;color:#fff}
+html.viola .tot b{color:#c9b2ff}
+html.viola .tot:first-child b{color:var(--fg)}
+html.viola input[type=text],html.viola input[type=number],html.viola input[type=password],html.viola input[type=search],html.viola select{background:rgba(12,4,28,.38)}
+html.viola select option{background:#2a0f5e;color:#f3edff}
 [hidden]{display:none!important}
 </style>
 </head>
