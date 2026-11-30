@@ -14,7 +14,11 @@
 try{ var q = new URLSearchParams(location.search).get("tema");
   if(q === "viola") localStorage.setItem("puff_tema", "viola");
   if(q === "normale") localStorage.removeItem("puff_tema");
-  if(localStorage.getItem("puff_tema") === "viola") document.documentElement.classList.add("viola");
+  if(localStorage.getItem("puff_tema") === "viola"){
+    document.documentElement.classList.add("viola");
+    // colour the app window's own title bar like the top of the gradient
+    var m = document.createElement("meta"); m.name = "theme-color"; m.content = "#31146d"; document.head.appendChild(m);
+  }
 }catch(e){}
 </script>
 
@@ -182,7 +186,9 @@ html.viola{
 /* the gradient sits on the whole window (html), the page itself stays see-through */
 html.viola body{background:transparent;min-height:100vh}
 html.viola body::before{background:transparent}
-html.viola header{background:rgba(52,14,96,.35);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom-color:rgba(255,255,255,.12)}
+/* header blends into the page; it frosts only once the page scrolls under it */
+html.viola header{background:transparent;border-bottom-color:rgba(255,255,255,.10);transition:background .2s}
+html.viola header.scrolled{background:rgba(52,14,96,.30);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
 html.viola form,html.viola .card,html.viola .sale,html.viola .list,html.viola .tbl,html.viola nav.tabs{
   -webkit-backdrop-filter:blur(20px) saturate(140%);backdrop-filter:blur(20px) saturate(140%)}
 html.viola nav.tabs{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.10)}
@@ -716,6 +722,8 @@ function renderList(){
   });
 }
 document.addEventListener("focusout", () => setTimeout(() => { if(!editing()) render(); }, 0));
+
+window.addEventListener("scroll", () => document.querySelector("header").classList.toggle("scrolled", scrollY > 4), { passive: true });
 
 // ---------- start
 function start(){
