@@ -30,14 +30,14 @@ try{ var q = new URLSearchParams(location.search).get("tema");
 <style>
 :root{
   --bg:#f5f4f8; --surface:#ffffff; --fg:#1c1a24; --muted:#6c6878; --line:#e3e0ea;
-  --accent:#6a3fd1; --accent-soft:#ece5fb; --danger:#c23b4a; --money:#1f8a5b;
+  --accent:#6a3fd1; --accent-soft:#ece5fb; --danger:#c23b4a; --money:#1f8a5b; --red:#d23a3a; --green:#1f8a5b;
   --display:"Space Grotesk",ui-sans-serif,system-ui,sans-serif;
   --body:"Inter",ui-sans-serif,system-ui,-apple-system,sans-serif;
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){:root{
   --bg:#141219; --surface:#1d1a25; --fg:#ece9f3; --muted:#9a95a8; --line:#2e2a39;
-  --accent:#a888f5; --accent-soft:#2c2342; --danger:#ef7480; --money:#5fd39c; color-scheme:dark}}
+  --accent:#a888f5; --accent-soft:#2c2342; --danger:#ef7480; --money:#5fd39c; --red:#ff6b6b; --green:#5fd39c; color-scheme:dark}}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;
@@ -98,6 +98,26 @@ body:not(.in-app){padding-bottom:24px}
 .sale select{padding:8px 6px}
 .sale .pick input{padding:8px 6px;width:3.6rem;flex:none;text-align:center}
 .sale .when{font-size:.75rem;color:var(--muted)}
+/* status: da vendere (red) / venduto (green) */
+.seg.stato{grid-template-columns:1fr 1fr}
+.seg.stato button[data-v="da_vendere"][aria-pressed="true"]{background:var(--red);border-color:var(--red);color:#fff}
+.seg.stato button[data-v="venduto"][aria-pressed="true"]{background:var(--green);border-color:var(--green);color:#fff}
+.pill{border:1px solid transparent;border-radius:999px;padding:5px 11px;font-size:.78rem;font-weight:700;cursor:pointer;white-space:nowrap;line-height:1.2}
+.pill.da_vendere{background:color-mix(in srgb,var(--red) 16%,transparent);color:var(--red);border-color:color-mix(in srgb,var(--red) 40%,transparent)}
+.pill.venduto{background:color-mix(in srgb,var(--green) 16%,transparent);color:var(--green);border-color:color-mix(in srgb,var(--green) 40%,transparent)}
+.pill:disabled{opacity:.5;cursor:default}
+.sale.da_vendere{box-shadow:inset 3px 0 0 var(--red)}
+.sale .meta2{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.filtro{grid-template-columns:repeat(3,1fr);max-width:420px}
+.pend{display:flex;flex-direction:column}
+.pend .it{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.pend .it:first-child{border-top:0}
+.pend .nm{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pend .meta{color:var(--muted);font-size:.85rem;font-variant-numeric:tabular-nums}
+.pend .grow{min-width:0;display:flex;flex-direction:column}
+.recent .it{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;row-gap:2px}
+.recent .it .meta{grid-column:1 / -1;white-space:normal;font-size:.85rem}
+.recent .it .pill{padding:2px 9px;font-size:.72rem}
 .del{border:0;background:transparent;color:var(--muted);font-size:1.2rem;cursor:pointer;border-radius:8px;height:2.2rem}
 .del:hover{color:var(--danger);background:var(--bg)}
 /* bottom tab bar */
@@ -156,26 +176,29 @@ table.rep tr.click{cursor:pointer}
   #home > .foot{grid-column:1 / -1}
   /* Reports: week and all weeks side by side */
   #resoconti{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:20px;align-items:start}
+  #cardWeek{grid-column:1;grid-row:1 / span 2} #cardPend{grid-column:2} #cardAll{grid-column:2}
   /* Sales: one row per sale, like a spreadsheet */
   #cerca{max-width:360px}
-  .list{gap:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .list{gap:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow-x:auto}
+  .listhead,.sale{min-width:960px}
+  .sale .when{white-space:nowrap}
   .listhead{display:grid}
-  .listhead,.sale{grid-template-columns:2.4rem minmax(140px,1fr) 190px 200px 96px 130px 2.4rem;gap:10px;align-items:center;padding:8px 14px}
+  .listhead,.sale{grid-template-columns:2.4rem minmax(120px,1fr) 160px 175px 80px 108px 150px 2.4rem;gap:10px;align-items:center;padding:8px 14px}
   .listhead{font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600;background:var(--bg);border-bottom:1px solid var(--line)}
   .listhead span:nth-child(5){text-align:right}
   .sale{display:grid;border:0;border-radius:0;border-top:1px solid var(--line)}
   .listhead + .sale{border-top:0}
   .sale:hover{background:var(--bg)}
-  .sale .top,.sale .bot{display:contents}
+  .sale .top,.sale .bot,.sale .meta2{display:contents}
   .sale .n{order:1} .sale .top input{order:2} .sale .bot .pick:first-child{order:3} .sale .bot .pick:last-child{order:4}
-  .sale .eur{order:5;text-align:right} .sale .when{order:6} .sale .del{order:7}
+  .sale .eur{order:5;text-align:right} .sale .pill{order:6;justify-self:start} .sale .when{order:7} .sale .del{order:8}
   .sale .top input{background:transparent;border-color:transparent}
   .sale .top input:hover,.sale .top input:focus{border-color:var(--line);background:var(--surface)}
 }
 /* ---------- Tema viola (MacBook only): same gradient as Claude Code */
 html.viola{
   --bg:rgba(18,6,38,.42); --surface:rgba(42,15,94,.50); --fg:#f3edff; --muted:#bba9de; --line:rgba(255,255,255,.11);
-  --accent:#9b6bff; --accent-soft:rgba(155,107,255,.24); --danger:#ff5fa2; --money:#7fe3b4;
+  --accent:#9b6bff; --accent-soft:rgba(155,107,255,.24); --danger:#ff5fa2; --money:#7fe3b4; --red:#ff6b7a; --green:#7fe3b4;
   color-scheme:dark; min-height:100%;
   background:
     radial-gradient(60% 45% at 12% 8%, rgba(155,107,255,.30), transparent 70%),
@@ -256,6 +279,12 @@ html.viola select option{background:#2a0f5e;color:#f3edff}
       </div>
       <input type="number" id="altroQta" min="1" max="999" inputmode="numeric" placeholder="Quante puff?" hidden>
 
+      <span class="l">Stato</span>
+      <div class="seg stato" id="segStato">
+        <button type="button" data-v="da_vendere" aria-pressed="false">Da vendere</button>
+        <button type="button" data-v="venduto" aria-pressed="true">Venduto</button>
+      </div>
+
       <span class="l">Prezzo a puff</span>
       <div class="seg" id="segPrezzo" data-for="altroPrezzo">
         <button type="button" data-v="10" aria-pressed="true">10 €</button>
@@ -282,7 +311,13 @@ html.viola select option{background:#2a0f5e;color:#f3edff}
 
   <!-- RESOCONTI: per day and per week -->
   <section id="resoconti" class="wrap" hidden>
-    <div class="card">
+    <div class="card" id="cardPend">
+      <h2 id="pendTitolo">Da vendere</h2>
+      <p class="sub" style="margin:0">Quando la consegni premi <b>Segna venduto</b>: entra nel calendario con la data di oggi.</p>
+      <div class="pend" id="pendList"></div>
+    </div>
+
+    <div class="card" id="cardWeek">
       <div class="weeknav">
         <button type="button" id="wPrev" aria-label="Settimana prima">‹</button>
         <div class="wl"><h2 id="wTitolo">Questa settimana</h2><p class="sub" id="wDate"></p></div>
@@ -301,7 +336,7 @@ html.viola select option{background:#2a0f5e;color:#f3edff}
       <p class="sub" id="wMedia"></p>
     </div>
 
-    <div class="card">
+    <div class="card" id="cardAll">
       <h2>Tutte le settimane</h2>
       <div class="scroll">
         <table class="rep" id="tSett">
@@ -309,13 +344,18 @@ html.viola select option{background:#2a0f5e;color:#f3edff}
           <tbody></tbody>
         </table>
       </div>
-      <p class="sub">Tocca una settimana per vederla giorno per giorno.</p>
+      <p class="sub">Tocca una settimana per vederla giorno per giorno. Contano solo le puff vendute.</p>
     </div>
   </section>
 
   <!-- VENDITE: everyone sold to, editable -->
   <section id="vendite" class="wrap" hidden>
     <input type="search" id="cerca" placeholder="Cerca un nome…" autocomplete="off">
+    <div class="seg filtro" id="filtro">
+      <button type="button" data-v="tutte" aria-pressed="true">Tutte</button>
+      <button type="button" data-v="da_vendere" aria-pressed="false">Da vendere</button>
+      <button type="button" data-v="venduto" aria-pressed="false">Vendute</button>
+    </div>
     <p class="note" id="msg2"></p>
     <div class="list" id="list"></div>
   </section>
@@ -339,7 +379,7 @@ html.viola select option{background:#2a0f5e;color:#f3edff}
 <script>
 const API = "https://script.google.com/macros/s/AKfycbx8LtHjdKGDJTHA04nh5Z0QjFAmXmqegVQMd2lYgtaRV8hPWHgsJYnSJn5qdlgvN7JMgg/exec";
 const $ = s => document.querySelector(s);
-let PIN = "", rows = [], qTipo = "1", pTipo = "10", pending = 0, poll = null, tab = "home", armedId = null, armTimer = null;
+let PIN = "", rows = [], qTipo = "1", pTipo = "10", sTipo = "venduto", filtro = "tutte", pending = 0, poll = null, tab = "home", armedId = null, armTimer = null;
 
 // ---------- storage + encoding helpers
 function get(k){ try{ return localStorage.getItem(k); }catch(_){ return null; } }
@@ -356,6 +396,11 @@ const DEVICE = /Macintosh/.test(UA) && !TOUCH ? "Mac" : /Windows/.test(UA) ? "PC
 const eur = n => (Math.round(n*100)/100).toLocaleString("it-IT", { maximumFractionDigits: 2 }) + " €";
 const incasso = r => (Number(r.qta)||0) * (Number(r.prezzo)||0);
 const isTmp = r => String(r.id).startsWith("tmp-");
+// a sale counts (totals, calendar) only once it is sold; older rows without a status are sold
+const isSold = r => r.stato !== "da_vendere";
+const soldAt = r => r.tv || r.t;
+const sold = () => rows.filter(isSold);
+const STATO = { da_vendere: "Da vendere", venduto: "Venduto" };
 
 // ---------- API (Google Apps Script)
 async function call(op, ...args){
@@ -532,6 +577,15 @@ function segmented(segId, onPick){
   });
 }
 segmented("#segQta", v => qTipo = v);
+function choice(segId, onPick){
+  $(segId).addEventListener("click", e => {
+    const b = e.target.closest("button"); if(!b) return;
+    $(segId).querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x===b ? "true" : "false"));
+    onPick(b.dataset.v);
+  });
+}
+choice("#segStato", v => sTipo = v);
+choice("#filtro", v => { filtro = v; renderList(); });
 segmented("#segPrezzo", v => pTipo = v);
 $("#f").addEventListener("submit", e => {
   e.preventDefault();
@@ -540,16 +594,30 @@ $("#f").addEventListener("submit", e => {
   if(!qta || qta < 1){ setMsg("Scrivi quante puff in “Altro”.", true); $("#altroQta").focus(); return; }
   const prezzo = pTipo === "altro" ? Number(String($("#altroPrezzo").value).replace(",", ".")) : Number(pTipo);
   if(pTipo === "altro" && ($("#altroPrezzo").value === "" || !(prezzo >= 0))){ setMsg("Scrivi il prezzo in “Altro”.", true); $("#altroPrezzo").focus(); return; }
-  const tmp = { id: "tmp-" + Date.now(), nome, tipo: qTipo, qta, ptipo: pTipo, prezzo, t: Date.now() };
+  const tmp = { id: "tmp-" + Date.now(), nome, tipo: qTipo, qta, ptipo: pTipo, prezzo, t: Date.now(), stato: sTipo, tv: sTipo === "venduto" ? Date.now() : 0 };
   $("#nome").value = ""; $("#altroQta").value = ""; $("#altroPrezzo").value = "";
   setMsg("Aggiunto: " + nome + " · " + qta + " puff · " + eur(qta * prezzo));
-  mutate(() => rows = rows.concat(tmp), "aggiungi", nome, qTipo, qta, pTipo, prezzo);
+  if(sTipo === "da_vendere") setMsg("Aggiunto da vendere: " + nome + " · " + qta + " puff · " + eur(qta * prezzo));
+  mutate(() => rows = rows.concat(tmp), "aggiungi", nome, qTipo, qta, pTipo, prezzo, sTipo);
 });
+function cambiaStato(id, stato){
+  const r = rows.find(x => x.id === id); if(!r || isTmp(r)) return;
+  setMsg((stato === "venduto" ? "Segnato venduto: " : "Rimesso da vendere: ") + r.nome);
+  return salva(id, { stato, tv: stato === "venduto" ? Date.now() : 0 });
+}
+function pillFor(r){
+  const b = document.createElement("button"); b.type = "button";
+  const st = isSold(r) ? "venduto" : "da_vendere";
+  b.className = "pill " + st; b.textContent = STATO[st]; b.disabled = isTmp(r);
+  b.title = st === "venduto" ? "Tocca per rimetterla da vendere" : "Tocca per segnarla venduta";
+  b.addEventListener("click", () => cambiaStato(r.id, st === "venduto" ? "da_vendere" : "venduto"));
+  return b;
+}
 function salva(id, patch){
-  const p = Object.assign({ nome:null, tipo:null, qta:null, ptipo:null, prezzo:null }, patch);
+  const p = Object.assign({ nome:null, tipo:null, qta:null, ptipo:null, prezzo:null, stato:null }, patch);
   return mutate(() => {
     rows = rows.map(r => r.id !== id ? r : Object.assign({}, r, patch));
-  }, "modifica", id, p.nome, p.tipo, p.qta, p.ptipo, p.prezzo);
+  }, "modifica", id, p.nome, p.tipo, p.qta, p.ptipo, p.prezzo, p.stato);
 }
 
 // ---------- keep both phones in sync
@@ -572,9 +640,10 @@ function quando(t){
   return d.toLocaleDateString("it-IT", { day:"numeric", month:"short" }) + " · " + d.toLocaleTimeString("it-IT", { hour:"2-digit", minute:"2-digit" });
 }
 function render(){
-  $("#totVend").textContent = rows.length;
-  $("#tot").textContent = rows.reduce((s, r) => s + (Number(r.qta) || 0), 0);
-  $("#totEur").textContent = eur(rows.reduce((s, r) => s + incasso(r), 0));
+  const v = sold();
+  $("#totVend").textContent = v.length;
+  $("#tot").textContent = v.reduce((s, r) => s + (Number(r.qta) || 0), 0);
+  $("#totEur").textContent = eur(v.reduce((s, r) => s + incasso(r), 0));
   if(tab === "home") renderRecent();
   if(tab === "resoconti") renderReport();
   if(tab === "vendite" && !editing()) renderList();
@@ -592,7 +661,9 @@ function td(text, cls){ const c = document.createElement("td"); c.textContent = 
 const puff = n => n + " puff";
 function renderReport(){
   const thisWeek = weekStart(Date.now());
-  const first = rows.length ? weekStart(Math.min(...rows.map(r => r.t || Date.now()))) : thisWeek;
+  const V = sold();
+  renderPending();
+  const first = V.length ? weekStart(Math.min(...V.map(r => soldAt(r) || Date.now()))) : thisWeek;
   const maxBack = Math.round((thisWeek - first) / (7 * DAY));
   wOff = Math.max(-maxBack, Math.min(0, wOff));
   const ws = addDays(thisWeek, wOff * 7), we = addDays(ws, 7);
@@ -600,11 +671,11 @@ function renderReport(){
   $("#wTitolo").textContent = wOff === 0 ? "Questa settimana" : wOff === -1 ? "Settimana scorsa" : "Settimana";
   $("#wDate").textContent = fmtD(ws, { day:"numeric", month:"short" }) + " – " + fmtD(addDays(ws, 6), { day:"numeric", month:"short", year:"numeric" });
 
-  const inWeek = rows.filter(r => r.t >= ws.getTime() && r.t < we.getTime());
+  const inWeek = V.filter(r => soldAt(r) >= ws.getTime() && soldAt(r) < we.getTime());
   const w = sum(inWeek);
   $("#kPuff").textContent = puff(w.p); $("#kEur").textContent = eur(w.e);
 
-  const days = [...Array(7)].map((_, i) => { const d = addDays(ws, i); const n = addDays(d, 1); return { d, s: sum(inWeek.filter(r => r.t >= d.getTime() && r.t < n.getTime())) }; });
+  const days = [...Array(7)].map((_, i) => { const d = addDays(ws, i); const n = addDays(d, 1); return { d, s: sum(inWeek.filter(r => soldAt(r) >= d.getTime() && soldAt(r) < n.getTime())) }; });
   const today = dayStart(Date.now()).getTime();
   const tb = $("#tGiorni tbody"); tb.textContent = "";
   days.forEach(({ d, s }) => {
@@ -625,7 +696,7 @@ function renderReport(){
 
   // all weeks, newest first
   const map = new Map();
-  rows.forEach(r => { const k = weekStart(r.t || Date.now()).getTime(); if(!map.has(k)) map.set(k, []); map.get(k).push(r); });
+  V.forEach(r => { const k = weekStart(soldAt(r) || Date.now()).getTime(); if(!map.has(k)) map.set(k, []); map.get(k).push(r); });
   if(!map.has(thisWeek.getTime())) map.set(thisWeek.getTime(), []);
   const st = $("#tSett tbody"); st.textContent = "";
   [...map.keys()].sort((a, b) => b - a).forEach(k => {
@@ -638,6 +709,22 @@ function renderReport(){
 }
 $("#wPrev").addEventListener("click", () => { wOff--; renderReport(); });
 $("#wNext").addEventListener("click", () => { wOff++; renderReport(); });
+function renderPending(){
+  const box = $("#pendList"); box.textContent = "";
+  const P = rows.filter(r => !isSold(r)).reverse();
+  $("#pendTitolo").textContent = "Da vendere" + (P.length ? " (" + P.reduce((s, r) => s + (Number(r.qta) || 0), 0) + " puff)" : "");
+  if(!P.length){ const e = document.createElement("div"); e.className = "empty"; e.textContent = "Niente da vendere. Tutto venduto."; box.appendChild(e); return; }
+  P.forEach(r => {
+    const it = document.createElement("div"); it.className = "it";
+    const g = document.createElement("div"); g.className = "grow";
+    const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = r.nome;
+    const meta = document.createElement("span"); meta.className = "meta"; meta.textContent = r.qta + " puff" + (r.ptipo ? " · " + eur(incasso(r)) : "") + " · aggiunta " + quando(r.t);
+    g.append(nm, meta);
+    const b = document.createElement("button"); b.type = "button"; b.className = "pill venduto"; b.textContent = "Segna venduto"; b.disabled = isTmp(r);
+    b.addEventListener("click", () => cambiaStato(r.id, "venduto"));
+    it.append(g, b); box.appendChild(it);
+  });
+}
 function renderRecent(){
   const box = $("#recent"); box.textContent = "";
   const last = rows.slice(-3).reverse();
@@ -646,8 +733,8 @@ function renderRecent(){
     const it = document.createElement("div"); it.className = "it";
     const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = r.nome;
     const meta = document.createElement("span"); meta.className = "meta";
-    meta.textContent = r.qta + " puff" + (r.ptipo ? " · " + eur(incasso(r)) : "") + " · " + quando(r.t);
-    it.append(nm, meta); box.appendChild(it);
+    meta.textContent = r.qta + " puff" + (r.ptipo ? " · " + eur(incasso(r)) : "") + " · " + quando(isSold(r) ? soldAt(r) : r.t);
+    it.append(nm, pillFor(r), meta); box.appendChild(it);
   });
 }
 function opt(sel, list, val){
@@ -657,18 +744,19 @@ function opt(sel, list, val){
 function renderList(){
   const list = $("#list"); list.textContent = "";
   const q = $("#cerca").value.trim().toLowerCase();
-  const shown = rows.map((r, i) => [r, i]).filter(([r]) => !q || r.nome.toLowerCase().includes(q)).reverse();
+  const shown = rows.map((r, i) => [r, i])
+    .filter(([r]) => (!q || r.nome.toLowerCase().includes(q)) && (filtro === "tutte" || (filtro === "venduto") === isSold(r))).reverse();
   if(!shown.length){
     const e = document.createElement("div"); e.className = "empty";
-    e.textContent = rows.length ? "Nessun nome trovato." : "Nessuna vendita ancora. Aggiungila dalla Home.";
+    e.textContent = !rows.length ? "Nessuna vendita ancora. Aggiungila dalla Home." : q ? "Nessun nome trovato." : filtro === "da_vendere" ? "Niente da vendere." : "Nessuna vendita qui.";
     list.appendChild(e); return;
   }
   const head = document.createElement("div"); head.className = "listhead"; // column titles, shown on PC only
-  ["#","Nome","Puff","Prezzo","Totale","Data",""].forEach(t => { const c = document.createElement("span"); c.textContent = t; head.appendChild(c); });
+  ["#","Nome","Puff","Prezzo","Totale","Stato","Data",""].forEach(t => { const c = document.createElement("span"); c.textContent = t; head.appendChild(c); });
   list.appendChild(head);
   shown.forEach(([r, i]) => {
     const tmp = isTmp(r);
-    const card = document.createElement("div"); card.className = "sale";
+    const card = document.createElement("div"); card.className = "sale" + (isSold(r) ? "" : " da_vendere");
     // top: number, name, € total, delete
     const top = document.createElement("div"); top.className = "top";
     const n = document.createElement("span"); n.className = "n"; n.textContent = (i+1) + ".";
@@ -717,8 +805,10 @@ function renderList(){
     np.addEventListener("change", () => { if(np.value === "") return; salva(r.id, { ptipo:"altro", prezzo: Math.max(0, Number(np.value) || 0) }); syncEur(); });
     pp.append(sp, np);
     bot.append(pq, pp);
-    const w = document.createElement("span"); w.className = "when"; w.textContent = tmp ? "Salvataggio…" : quando(r.t);
-    card.append(top, bot, w); list.appendChild(card);
+    const w = document.createElement("span"); w.className = "when";
+    w.textContent = tmp ? "Salvataggio…" : isSold(r) ? "venduta " + quando(soldAt(r)) : "aggiunta " + quando(r.t);
+    const m2 = document.createElement("div"); m2.className = "meta2"; m2.append(pillFor(r), w);
+    card.append(top, bot, m2); list.appendChild(card);
   });
 }
 document.addEventListener("focusout", () => setTimeout(() => { if(!editing()) render(); }, 0));
