@@ -603,7 +603,8 @@ $("#f").addEventListener("submit", e => {
 function cambiaStato(id, stato){
   const r = rows.find(x => x.id === id); if(!r || isTmp(r)) return;
   setMsg((stato === "venduto" ? "Segnato venduto: " : "Rimesso da vendere: ") + r.nome);
-  return salva(id, { stato, tv: stato === "venduto" ? Date.now() : 0 });
+  // going back to "venduto" restores the earlier sold date (undo a mistake); first time = now
+  return salva(id, { stato, tv: r.tv || (stato === "venduto" ? Date.now() : 0) });
 }
 function pillFor(r){
   const b = document.createElement("button"); b.type = "button";
